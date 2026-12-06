@@ -14,6 +14,8 @@ interface Props {
   onEdit: (step: CheckInStep) => void
   onBack: () => void
   onClose: () => void
+  /** True when looking back at a month that's already closed. */
+  alreadyClosed?: boolean
 }
 
 function Line({ name, amount }: { name: string; amount: number }) {
@@ -57,7 +59,7 @@ function Head({
   )
 }
 
-export function Review({ entry, recurring, plan, leftoverRule, onEdit, onBack, onClose }: Props) {
+export function Review({ entry, recurring, plan, leftoverRule, onEdit, onBack, onClose, alreadyClosed = false }: Props) {
   const s = summarize(entry, leftoverRule)
   const month = monthName(entry.month)
   const cardWants = Math.min(entry.creditCardWants, entry.creditCard)
@@ -67,8 +69,8 @@ export function Review({ entry, recurring, plan, leftoverRule, onEdit, onBack, o
 
   return (
     <Screen>
-      <StepHeader title={`${month} check-in`} step={4} total={4} onBack={onBack} />
-      <h1 className="font-serif text-[28px] leading-[1.15] font-medium">{month} at a glance</h1>
+      <StepHeader title={alreadyClosed ? 'Closed month' : `${month} check-in`} step={4} total={4} onBack={onBack} />
+      <h1 className="font-serif text-[28px] leading-[1.15] font-medium">{alreadyClosed ? monthName(entry.month, true) : `${month} at a glance`}</h1>
       <div className="flex flex-col gap-2">
         <SplitBar split={s.percent} height={14} />
         <div className="flex justify-between text-sm">
@@ -111,7 +113,8 @@ export function Review({ entry, recurring, plan, leftoverRule, onEdit, onBack, o
       )}
 
       <div className="flex-1" />
-      <PrimaryButton onClick={onClose}>Close {month}</PrimaryButton>
+      {alreadyClosed && <p className="text-center text-sm text-ink-soft">Changes save as you make them.</p>}
+      <PrimaryButton onClick={onClose}>{alreadyClosed ? 'Done' : `Close ${month}`}</PrimaryButton>
     </Screen>
   )
 }

@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { SplitBar } from '../components/SplitBar'
+import { Tabs, type Tab } from '../components/Tabs'
 import { Card, Eyebrow, PrimaryButton, Screen, TextButton } from '../components/ui'
 import { summarize, type LeftoverRule, type MonthEntry, type RecurringItem, type Split } from '../lib/budget'
 import { insightFor } from '../lib/insights'
@@ -19,6 +20,7 @@ interface Props {
   onCheckIn: () => void
   onMoveToSavings: (month: string, cents: number) => void
   onEditSetup: () => void
+  onTab: (tab: Tab) => void
 }
 
 const bars = [
@@ -159,6 +161,7 @@ export function Dashboard(props: Props) {
         </p>
       )}
       <TextButton onClick={props.onEditSetup}>Edit setup</TextButton>
+      <Tabs current="home" onChange={props.onTab} />
     </Screen>
   )
 }
