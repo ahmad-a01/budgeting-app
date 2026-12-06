@@ -1,14 +1,16 @@
 import { useEffect, useState } from 'react'
 import type { RecurringItem } from './lib/budget'
 import { newId } from './lib/id'
+import { checkInMonth, draftMonth, lastClosedBefore, withCurrentBills } from './lib/month'
 import { requestPersistence } from './lib/storage'
 import { SetupBills } from './screens/SetupBills'
-import { SetupDone } from './screens/SetupDone'
+import { CheckIn } from './screens/CheckIn'
+import { Home } from './screens/Home'
 import { SetupSplit } from './screens/SetupSplit'
 import { Welcome } from './screens/Welcome'
 import { useTally } from './state/useTally'
 
-type ScreenName = 'welcome' | 'split' | 'bills' | 'home'
+type ScreenName = 'welcome' | 'split' | 'bills' | 'home' | 'checkin'
 
 const starterBills = (): RecurringItem[] => [
   { id: newId(), name: 'Rent', kind: 'bill', amount: 0, varies: false },
@@ -18,6 +20,7 @@ const starterBills = (): RecurringItem[] => [
 
 export default function App() {
   const { data, update, replace } = useTally()
+  const [today] = useState(() => new Date())
   const [screen, setScreen] = useState<ScreenName>(data.settings.setupDone ? 'home' : 'welcome')
 
   useEffect(() => {
@@ -27,6 +30,9 @@ export default function App() {
   useEffect(() => {
     window.scrollTo(0, 0)
   }, [screen])
+
+  const checkInKey = checkInMonth(data, today)
+  const draft = data.months[checkInKey]
 
   switch (screen) {
     case 'welcome':
@@ -65,6 +71,34 @@ export default function App() {
         />
       )
     case 'home':
-      return <SetupDone split={data.settings.split} items={data.recurring} onEdit={() => setScreen('split')} />
+      return (
+        <Home
+          split={data.settings.split}
+          leftoverRule={data.settings.leftoverRule}
+          checkInKey={checkInKey}
+          draft={draft}
+          onCheckIn={() => {
+            update((d) => ({
+              ...d,
+              months: { ...d.months, [checkInKey]: withCurrentBills(draftMonth(d, checkInKey), d.recurring) },
+            }))
+            setScreen('checkin')
+          }}
+          onEditSetup={() => setScreen('split')}
+        />
+      )
+    case 'checkin': {
+      const entry = draft ?? draftMonth(data, checkInKey)
+      return (
+        <CheckIn
+          entry={entry}
+          recurring={data.recurring}
+          last={lastClosedBefore(data, checkInKey)}
+          onChange={(next) => update((d) => ({ ...d, months: { ...d.months, [next.month]: next } }))}
+          onExit={() => setScreen('home')}
+          onFinish={() => setScreen('home')}
+        />
+      )
+    }
   }
 }

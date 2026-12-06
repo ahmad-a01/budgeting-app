@@ -30,3 +30,9 @@ export function percentOf(part: Cents, total: Cents): number {
   if (total <= 0) return 0
   return Math.round((part / total) * 100)
 }
+
+/** Cents as plain text for an input box: 120000 → "1200", 1199 → "11.99", 0 → "". */
+export function centsToInput(cents: Cents): string {
+  if (!cents) return ''
+  return (cents / 100).toFixed(2).replace(/\.00$/, '')
+}
