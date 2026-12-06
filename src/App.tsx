@@ -1,48 +1,70 @@
-import { useEffect } from 'react'
-import { SplitBar } from './components/SplitBar'
-import { DEFAULT_SPLIT } from './lib/budget'
+import { useEffect, useState } from 'react'
+import type { RecurringItem } from './lib/budget'
+import { newId } from './lib/id'
 import { requestPersistence } from './lib/storage'
+import { SetupBills } from './screens/SetupBills'
+import { SetupDone } from './screens/SetupDone'
+import { SetupSplit } from './screens/SetupSplit'
+import { Welcome } from './screens/Welcome'
+import { useTally } from './state/useTally'
 
-const promises = [
-  { title: 'Once a month, not every day', body: 'No receipts to log. Just a few totals.' },
-  { title: 'Private by design', body: 'No bank login, no account. It stays on this phone.' },
-  { title: 'No judgement', body: 'Plain words, no red alarms. Just what happened.' },
+type ScreenName = 'welcome' | 'split' | 'bills' | 'home'
+
+const starterBills = (): RecurringItem[] => [
+  { id: newId(), name: 'Rent', kind: 'bill', amount: 0, varies: false },
+  { id: newId(), name: 'Electricity', kind: 'bill', amount: 0, varies: true },
+  { id: newId(), name: 'Internet', kind: 'bill', amount: 0, varies: false },
 ]
 
 export default function App() {
+  const { data, update, replace } = useTally()
+  const [screen, setScreen] = useState<ScreenName>(data.settings.setupDone ? 'home' : 'welcome')
+
   useEffect(() => {
     void requestPersistence()
   }, [])
 
-  return (
-    <main className="mx-auto flex min-h-dvh max-w-md flex-col gap-7 px-5 pt-8 pb-[max(28px,env(safe-area-inset-bottom))]">
-      <header className="flex items-center gap-2.5">
-        <SplitBar split={DEFAULT_SPLIT} height={14} className="w-11" label="Tally" />
-        <span className="font-serif text-2xl font-semibold">Tally</span>
-      </header>
+  useEffect(() => {
+    window.scrollTo(0, 0)
+  }, [screen])
 
-      <section className="flex flex-1 flex-col justify-center gap-7">
-        <h1 className="font-serif text-[40px] leading-[1.15] font-medium">Close your month in 3 minutes.</h1>
-        <p className="text-[17px] leading-normal text-ink-soft">
-          A calm, once-a-month check-in that shows where your money went and what's left for you.
-        </p>
-        <ul className="flex flex-col gap-4">
-          {promises.map((p) => (
-            <li key={p.title} className="leading-snug">
-              <b>{p.title}</b>
-              <br />
-              <span className="text-ink-soft">{p.body}</span>
-            </li>
-          ))}
-        </ul>
-      </section>
-
-      <button
-        type="button"
-        className="h-14 rounded-[var(--radius-button)] bg-ink text-[17px] font-semibold text-card shadow-[var(--shadow-button)] active:translate-y-0.5"
-      >
-        Get started
-      </button>
-    </main>
-  )
+  switch (screen) {
+    case 'welcome':
+      return (
+        <Welcome
+          onStart={() => {
+            if (data.recurring.length === 0) update((d) => ({ ...d, recurring: starterBills() }))
+            setScreen('split')
+          }}
+          onRestore={(restored) => {
+            replace(restored)
+            setScreen(restored.settings.setupDone ? 'home' : 'split')
+          }}
+        />
+      )
+    case 'split':
+      return (
+        <SetupSplit
+          split={data.settings.split}
+          leftoverRule={data.settings.leftoverRule}
+          onChange={(split, leftoverRule) => update((d) => ({ ...d, settings: { ...d.settings, split, leftoverRule } }))}
+          onBack={() => setScreen(data.settings.setupDone ? 'home' : 'welcome')}
+          onNext={() => setScreen('bills')}
+        />
+      )
+    case 'bills':
+      return (
+        <SetupBills
+          items={data.recurring}
+          onChange={(recurring) => update((d) => ({ ...d, recurring }))}
+          onBack={() => setScreen('split')}
+          onDone={() => {
+            update((d) => ({ ...d, settings: { ...d.settings, setupDone: true } }))
+            setScreen('home')
+          }}
+        />
+      )
+    case 'home':
+      return <SetupDone split={data.settings.split} items={data.recurring} onEdit={() => setScreen('split')} />
+  }
 }
