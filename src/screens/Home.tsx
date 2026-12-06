@@ -13,7 +13,7 @@ interface Props {
   onEditSetup: () => void
 }
 
-/** Temporary home until the dashboard arrives in checkpoint 5. */
+/** Home before the first month is closed. After that, the dashboard takes over. */
 export function Home({ split, leftoverRule, checkInKey, draft, onCheckIn, onEditSetup }: Props) {
   const month = monthName(checkInKey)
   const started = draft && draft.income > 0

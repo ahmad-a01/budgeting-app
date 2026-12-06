@@ -1,11 +1,12 @@
 import { useEffect, useState } from 'react'
 import type { RecurringItem } from './lib/budget'
 import { newId } from './lib/id'
-import { checkInMonth, draftMonth, lastClosedBefore, withCurrentBills } from './lib/month'
+import { checkInMonth, draftMonth, lastClosedBefore, monthKey, withCurrentBills } from './lib/month'
 import { requestPersistence } from './lib/storage'
 import { SetupBills } from './screens/SetupBills'
 import { CheckIn } from './screens/CheckIn'
 import { Closed } from './screens/Closed'
+import { Dashboard } from './screens/Dashboard'
 import { Home } from './screens/Home'
 import { Review, type CheckInStep } from './screens/Review'
 import { SetupSplit } from './screens/SetupSplit'
@@ -77,25 +78,51 @@ export default function App() {
           }}
         />
       )
-    case 'home':
+    case 'home': {
+      const startCheckIn = () => {
+        update((d) => ({
+          ...d,
+          months: { ...d.months, [checkInKey]: withCurrentBills(draftMonth(d, checkInKey), d.recurring) },
+        }))
+        setCheckInStart('income')
+        setFromReview(false)
+        setScreen('checkin')
+      }
+      const closed = Object.values(data.months)
+        .filter((m) => m.closedAt)
+        .sort((a, b) => b.month.localeCompare(a.month))
+      if (closed.length > 0) {
+        return (
+          <Dashboard
+            closed={closed}
+            recurring={data.recurring}
+            plan={data.settings.split}
+            leftoverRule={data.settings.leftoverRule}
+            checkInKey={checkInKey}
+            checkInDue={checkInKey < monthKey(today)}
+            checkInStarted={!!draft && draft.income > 0}
+            onCheckIn={startCheckIn}
+            onMoveToSavings={(month, cents) =>
+              update((d) => ({
+                ...d,
+                months: { ...d.months, [month]: { ...d.months[month], savings: d.months[month].savings + cents } },
+              }))
+            }
+            onEditSetup={() => setScreen('split')}
+          />
+        )
+      }
       return (
         <Home
           split={data.settings.split}
           leftoverRule={data.settings.leftoverRule}
           checkInKey={checkInKey}
           draft={draft}
-          onCheckIn={() => {
-            update((d) => ({
-              ...d,
-              months: { ...d.months, [checkInKey]: withCurrentBills(draftMonth(d, checkInKey), d.recurring) },
-            }))
-            setCheckInStart('income')
-            setFromReview(false)
-            setScreen('checkin')
-          }}
+          onCheckIn={startCheckIn}
           onEditSetup={() => setScreen('split')}
         />
       )
+    }
     case 'checkin': {
       const entry = draft ?? draftMonth(data, checkInKey)
       return (
