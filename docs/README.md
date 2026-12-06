@@ -13,7 +13,7 @@ These docs explain what was built at each checkpoint, why it was built that way,
 | # | Checkpoint | Guide | Status |
 | --- | --- | --- | --- |
 | 1 | Foundation | [01-foundation.md](build-log/01-foundation.md) | Merged |
-| 2 | Setup screens | 02-setup.md | In review |
+| 2 | Setup screens | [02-setup.md](build-log/02-setup.md) | In review |
 | 3 | Monthly check-in | | Planned |
 | 4 | Review and close | | Planned |
 | 5 | Dashboard | | Planned |
