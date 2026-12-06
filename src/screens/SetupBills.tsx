@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { Card, Eyebrow, PrimaryButton, Screen, StepHeader, TextButton } from '../components/ui'
 import type { RecurringItem } from '../lib/budget'
 import { newId } from '../lib/id'
-import { formatCents, parseCents } from '../lib/money'
+import { centsToInput, formatCents, parseCents } from '../lib/money'
 
 interface Props {
   items: RecurringItem[]
@@ -20,7 +20,7 @@ function BillRow({
   onChange: (item: RecurringItem) => void
   onRemove: () => void
 }) {
-  const [text, setText] = useState(item.amount ? (item.amount / 100).toFixed(2).replace(/\.00$/, '') : '')
+  const [text, setText] = useState(() => centsToInput(item.amount))
   const invalid = parseCents(text) === null
 
   return (
