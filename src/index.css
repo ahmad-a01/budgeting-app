@@ -47,3 +47,52 @@ body {
 .tabular {
   font-variant-numeric: tabular-nums;
 }
+
+/* Two range inputs laid over the split bar act as its drag handles. */
+.split-range {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  appearance: none;
+  background: transparent;
+  pointer-events: none;
+}
+.split-range::-webkit-slider-runnable-track {
+  background: transparent;
+  height: 100%;
+}
+.split-range::-webkit-slider-thumb {
+  appearance: none;
+  pointer-events: auto;
+  width: 24px;
+  height: 48px;
+  margin-top: -6px;
+  border-radius: 10px;
+  background: var(--color-card);
+  border: 1px solid var(--color-line);
+  box-shadow: 0 2px 6px rgba(42, 36, 32, 0.25);
+  cursor: grab;
+}
+.split-range::-moz-range-track {
+  background: transparent;
+}
+.split-range::-moz-range-thumb {
+  pointer-events: auto;
+  width: 24px;
+  height: 48px;
+  border-radius: 10px;
+  background: var(--color-card);
+  border: 1px solid var(--color-line);
+  box-shadow: 0 2px 6px rgba(42, 36, 32, 0.25);
+  cursor: grab;
+}
+.split-range:focus-visible::-webkit-slider-thumb {
+  outline: 2px solid var(--color-ink);
+  outline-offset: 2px;
+}
+.split-range:focus-visible::-moz-range-thumb {
+  outline: 2px solid var(--color-ink);
+  outline-offset: 2px;
+}
