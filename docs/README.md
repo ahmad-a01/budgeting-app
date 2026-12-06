@@ -15,8 +15,8 @@ These docs explain what was built at each checkpoint, why it was built that way,
 | 1 | Foundation | [01-foundation.md](build-log/01-foundation.md) | Merged |
 | 2 | Setup screens | [02-setup.md](build-log/02-setup.md) | Merged |
 | 3 | Monthly check-in | [03-check-in.md](build-log/03-check-in.md) | Merged |
-| 4 | Review and close | [04-review-close.md](build-log/04-review-close.md) | In review |
-| 5 | Dashboard | | Planned |
+| 4 | Review and close | [04-review-close.md](build-log/04-review-close.md) | Merged |
+| 5 | Dashboard | [05-dashboard.md](build-log/05-dashboard.md) | In review |
 | 6 | History | | Planned |
 | 7 | Settings and backup | | Planned |
 | 8 | Polish | | Planned |
