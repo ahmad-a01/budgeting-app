@@ -1,13 +1,14 @@
 import { useState } from 'react'
 import { AmountInput } from '../components/AmountInput'
 import { SplitBar } from '../components/SplitBar'
-import { Card, Eyebrow, PrimaryButton, Screen, StepHeader, TextButton } from '../components/ui'
+import { Card, PrimaryButton, Screen, StepHeader, TextButton } from '../components/ui'
 import { summarize, type MonthEntry, type RecurringItem } from '../lib/budget'
 import { formatCents, percentOf } from '../lib/money'
 import { monthName } from '../lib/month'
 
-const STEPS = ['income', 'bills', 'card', 'savings'] as const
-type Step = (typeof STEPS)[number]
+import type { CheckInStep } from './Review'
+
+const STEPS: CheckInStep[] = ['income', 'bills', 'card', 'savings']
 
 interface Props {
   entry: MonthEntry
@@ -16,7 +17,12 @@ interface Props {
   last?: MonthEntry
   onChange: (entry: MonthEntry) => void
   onExit: () => void
+  /** Called after the last step, or straight away when editing from the review screen. */
   onFinish: () => void
+  /** Open on this step (used by the review screen's edit buttons). */
+  startAt?: CheckInStep
+  /** True when opened from the review screen: the main button goes back there. */
+  fromReview?: boolean
 }
 
 /** The split bar across the top: what's been placed so far, and what's left to place. */
@@ -51,15 +57,17 @@ function Meter({ entry }: { entry: MonthEntry }) {
   )
 }
 
-export function CheckIn({ entry, recurring, last, onChange, onExit, onFinish }: Props) {
-  const [step, setStep] = useState<Step>('income')
+export function CheckIn({ entry, recurring, last, onChange, onExit, onFinish, startAt = 'income', fromReview = false }: Props) {
+  const [step, setStep] = useState<CheckInStep>(startAt)
   const index = STEPS.indexOf(step)
   const month = monthName(entry.month)
   const set = (patch: Partial<MonthEntry>) => onChange({ ...entry, ...patch })
 
-  const back = () => (index === 0 ? onExit() : setStep(STEPS[index - 1]))
-  const next = () => (index === STEPS.length - 1 ? onFinish() : setStep(STEPS[index + 1]))
-  const nextLabel = { income: 'Next: bills', bills: 'Next: credit card', card: 'Next: savings', savings: 'Finish check-in' }[step]
+  const back = () => (fromReview ? onFinish() : index === 0 ? onExit() : setStep(STEPS[index - 1]))
+  const next = () => (fromReview || index === STEPS.length - 1 ? onFinish() : setStep(STEPS[index + 1]))
+  const nextLabel = fromReview
+    ? 'Back to review'
+    : { income: 'Next: bills', bills: 'Next: credit card', card: 'Next: savings', savings: `Review ${month}` }[step]
 
   return (
     <Screen>
@@ -169,7 +177,6 @@ export function CheckIn({ entry, recurring, last, onChange, onExit, onFinish }: 
               onChange={(investments) => set({ investments })}
             />
           </Card>
-          <Eyebrow>Next update: review and close your month</Eyebrow>
         </>
       )}
 

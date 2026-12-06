@@ -5,12 +5,14 @@ import { checkInMonth, draftMonth, lastClosedBefore, withCurrentBills } from './
 import { requestPersistence } from './lib/storage'
 import { SetupBills } from './screens/SetupBills'
 import { CheckIn } from './screens/CheckIn'
+import { Closed } from './screens/Closed'
 import { Home } from './screens/Home'
+import { Review, type CheckInStep } from './screens/Review'
 import { SetupSplit } from './screens/SetupSplit'
 import { Welcome } from './screens/Welcome'
 import { useTally } from './state/useTally'
 
-type ScreenName = 'welcome' | 'split' | 'bills' | 'home' | 'checkin'
+type ScreenName = 'welcome' | 'split' | 'bills' | 'home' | 'checkin' | 'review' | 'closed'
 
 const starterBills = (): RecurringItem[] => [
   { id: newId(), name: 'Rent', kind: 'bill', amount: 0, varies: false },
@@ -22,6 +24,11 @@ export default function App() {
   const { data, update, replace } = useTally()
   const [today] = useState(() => new Date())
   const [screen, setScreen] = useState<ScreenName>(data.settings.setupDone ? 'home' : 'welcome')
+  /** Which check-in step to open, and whether it was opened from the review screen to edit one section. */
+  const [checkInStart, setCheckInStart] = useState<CheckInStep>('income')
+  const [fromReview, setFromReview] = useState(false)
+  /** The month just closed, for the "closed" screen. */
+  const [closedKey, setClosedKey] = useState<string | null>(null)
 
   useEffect(() => {
     void requestPersistence()
@@ -82,6 +89,8 @@ export default function App() {
               ...d,
               months: { ...d.months, [checkInKey]: withCurrentBills(draftMonth(d, checkInKey), d.recurring) },
             }))
+            setCheckInStart('income')
+            setFromReview(false)
             setScreen('checkin')
           }}
           onEditSetup={() => setScreen('split')}
@@ -95,8 +104,51 @@ export default function App() {
           recurring={data.recurring}
           last={lastClosedBefore(data, checkInKey)}
           onChange={(next) => update((d) => ({ ...d, months: { ...d.months, [next.month]: next } }))}
+          startAt={checkInStart}
+          fromReview={fromReview}
           onExit={() => setScreen('home')}
-          onFinish={() => setScreen('home')}
+          onFinish={() => setScreen('review')}
+        />
+      )
+    }
+    case 'review': {
+      const entry = draft ?? draftMonth(data, checkInKey)
+      return (
+        <Review
+          entry={entry}
+          recurring={data.recurring}
+          plan={data.settings.split}
+          leftoverRule={data.settings.leftoverRule}
+          onEdit={(step) => {
+            setCheckInStart(step)
+            setFromReview(true)
+            setScreen('checkin')
+          }}
+          onBack={() => {
+            setCheckInStart('savings')
+            setFromReview(false)
+            setScreen('checkin')
+          }}
+          onClose={() => {
+            update((d) => ({
+              ...d,
+              months: { ...d.months, [entry.month]: { ...entry, closedAt: new Date().toISOString() } },
+            }))
+            setClosedKey(entry.month)
+            setScreen('closed')
+          }}
+        />
+      )
+    }
+    case 'closed': {
+      const entry = closedKey ? data.months[closedKey] : undefined
+      if (!entry) return null
+      return (
+        <Closed
+          entry={entry}
+          plan={data.settings.split}
+          leftoverRule={data.settings.leftoverRule}
+          onDone={() => setScreen('home')}
         />
       )
     }
