@@ -1,19 +1,21 @@
 import { useEffect, useState } from 'react'
 import type { RecurringItem } from './lib/budget'
 import { newId } from './lib/id'
+import { closedMonths } from './lib/history'
 import { checkInMonth, draftMonth, lastClosedBefore, monthKey, withCurrentBills } from './lib/month'
 import { requestPersistence } from './lib/storage'
 import { SetupBills } from './screens/SetupBills'
 import { CheckIn } from './screens/CheckIn'
 import { Closed } from './screens/Closed'
 import { Dashboard } from './screens/Dashboard'
+import { History } from './screens/History'
 import { Home } from './screens/Home'
 import { Review, type CheckInStep } from './screens/Review'
 import { SetupSplit } from './screens/SetupSplit'
 import { Welcome } from './screens/Welcome'
 import { useTally } from './state/useTally'
 
-type ScreenName = 'welcome' | 'split' | 'bills' | 'home' | 'checkin' | 'review' | 'closed'
+type ScreenName = 'welcome' | 'split' | 'bills' | 'home' | 'history' | 'checkin' | 'review' | 'closed'
 
 const starterBills = (): RecurringItem[] => [
   { id: newId(), name: 'Rent', kind: 'bill', amount: 0, varies: false },
@@ -28,6 +30,8 @@ export default function App() {
   /** Which check-in step to open, and whether it was opened from the review screen to edit one section. */
   const [checkInStart, setCheckInStart] = useState<CheckInStep>('income')
   const [fromReview, setFromReview] = useState(false)
+  /** A past, closed month opened from History to look at or fix. Null means this month's check-in. */
+  const [pastMonth, setPastMonth] = useState<string | null>(null)
   /** The month just closed, for the "closed" screen. */
   const [closedKey, setClosedKey] = useState<string | null>(null)
 
@@ -41,6 +45,11 @@ export default function App() {
 
   const checkInKey = checkInMonth(data, today)
   const draft = data.months[checkInKey]
+  const closed = closedMonths(data.months)
+  const goTab = (tab: 'home' | 'history') => {
+    setPastMonth(null)
+    setScreen(tab)
+  }
 
   switch (screen) {
     case 'welcome':
@@ -88,9 +97,6 @@ export default function App() {
         setFromReview(false)
         setScreen('checkin')
       }
-      const closed = Object.values(data.months)
-        .filter((m) => m.closedAt)
-        .sort((a, b) => b.month.localeCompare(a.month))
       if (closed.length > 0) {
         return (
           <Dashboard
@@ -109,6 +115,7 @@ export default function App() {
               }))
             }
             onEditSetup={() => setScreen('split')}
+            onTab={goTab}
           />
         )
       }
@@ -123,13 +130,26 @@ export default function App() {
         />
       )
     }
+    case 'history':
+      return (
+        <History
+          closed={closed}
+          plan={data.settings.split}
+          leftoverRule={data.settings.leftoverRule}
+          onOpenMonth={(month) => {
+            setPastMonth(month)
+            setScreen('review')
+          }}
+          onTab={goTab}
+        />
+      )
     case 'checkin': {
-      const entry = draft ?? draftMonth(data, checkInKey)
+      const entry = pastMonth ? data.months[pastMonth] : (draft ?? draftMonth(data, checkInKey))
       return (
         <CheckIn
           entry={entry}
           recurring={data.recurring}
-          last={lastClosedBefore(data, checkInKey)}
+          last={lastClosedBefore(data, entry.month)}
           onChange={(next) => update((d) => ({ ...d, months: { ...d.months, [next.month]: next } }))}
           startAt={checkInStart}
           fromReview={fromReview}
@@ -139,7 +159,7 @@ export default function App() {
       )
     }
     case 'review': {
-      const entry = draft ?? draftMonth(data, checkInKey)
+      const entry = pastMonth ? data.months[pastMonth] : (draft ?? draftMonth(data, checkInKey))
       return (
         <Review
           entry={entry}
@@ -151,12 +171,15 @@ export default function App() {
             setFromReview(true)
             setScreen('checkin')
           }}
+          alreadyClosed={pastMonth !== null}
           onBack={() => {
+            if (pastMonth) return goTab('history')
             setCheckInStart('savings')
             setFromReview(false)
             setScreen('checkin')
           }}
           onClose={() => {
+            if (pastMonth) return goTab('history')
             update((d) => ({
               ...d,
               months: { ...d.months, [entry.month]: { ...entry, closedAt: new Date().toISOString() } },
