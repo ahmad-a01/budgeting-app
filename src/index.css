@@ -1,0 +1,49 @@
+@import "tailwindcss";
+
+/*
+  Tally design tokens. Change a value here and it updates everywhere.
+  Each token becomes a Tailwind utility, e.g. bg-paper, text-ink, bg-needs, font-serif.
+*/
+@theme {
+  /* Surfaces */
+  --color-paper: #F6F1E7;
+  --color-paper-deep: #EFE7D9;
+  --color-card: #FFFDF8;
+  --color-line: #E4DACB;
+
+  /* Text */
+  --color-ink: #2A2420;
+  --color-ink-soft: #6B5F55;
+  --color-link: #A44E2A;
+
+  /* Buckets */
+  --color-needs: #C2643C;   /* clay */
+  --color-future: #4F6B3E;  /* moss: savings and investing */
+  --color-wants: #E8B04B;   /* marigold */
+
+  /* Type */
+  --font-sans: "DM Sans", system-ui, sans-serif;
+  --font-serif: "Fraunces", Georgia, serif;
+
+  /* Shape */
+  --radius-card: 18px;
+  --radius-button: 16px;
+  --shadow-card: 0 2px 4px rgba(42, 36, 32, 0.05);
+  --shadow-button: 0 2px 0 #000, 0 8px 16px rgba(42, 36, 32, 0.18);
+}
+
+html {
+  background: var(--color-paper);
+  color: var(--color-ink);
+  font-family: var(--font-sans);
+  -webkit-tap-highlight-color: transparent;
+}
+
+body {
+  margin: 0;
+  min-height: 100dvh;
+}
+
+.tabular {
+  font-variant-numeric: tabular-nums;
+}
