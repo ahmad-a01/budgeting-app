@@ -1,9 +1,10 @@
 import { useEffect, useState } from 'react'
 import type { RecurringItem } from './lib/budget'
+import { needsBackupReminder } from './lib/backup'
 import { newId } from './lib/id'
 import { closedMonths } from './lib/history'
 import { checkInMonth, draftMonth, lastClosedBefore, monthKey, withCurrentBills } from './lib/month'
-import { requestPersistence } from './lib/storage'
+import { emptyData, requestPersistence } from './lib/storage'
 import { SetupBills } from './screens/SetupBills'
 import { CheckIn } from './screens/CheckIn'
 import { Closed } from './screens/Closed'
@@ -11,11 +12,13 @@ import { Dashboard } from './screens/Dashboard'
 import { History } from './screens/History'
 import { Home } from './screens/Home'
 import { Review, type CheckInStep } from './screens/Review'
+import { Settings } from './screens/Settings'
 import { SetupSplit } from './screens/SetupSplit'
 import { Welcome } from './screens/Welcome'
 import { useTally } from './state/useTally'
+import type { Tab } from './components/Tabs'
 
-type ScreenName = 'welcome' | 'split' | 'bills' | 'home' | 'history' | 'checkin' | 'review' | 'closed'
+type ScreenName = 'welcome' | 'split' | 'bills' | 'home' | 'history' | 'settings' | 'checkin' | 'review' | 'closed'
 
 const starterBills = (): RecurringItem[] => [
   { id: newId(), name: 'Rent', kind: 'bill', amount: 0, varies: false },
@@ -34,6 +37,8 @@ export default function App() {
   const [pastMonth, setPastMonth] = useState<string | null>(null)
   /** The month just closed, for the "closed" screen. */
   const [closedKey, setClosedKey] = useState<string | null>(null)
+  /** True when the split or bills screen was opened from Settings, so it saves and returns there. */
+  const [fromSettings, setFromSettings] = useState(false)
 
   useEffect(() => {
     void requestPersistence()
@@ -46,8 +51,9 @@ export default function App() {
   const checkInKey = checkInMonth(data, today)
   const draft = data.months[checkInKey]
   const closed = closedMonths(data.months)
-  const goTab = (tab: 'home' | 'history') => {
+  const goTab = (tab: Tab) => {
     setPastMonth(null)
+    setFromSettings(false)
     setScreen(tab)
   }
 
@@ -71,8 +77,9 @@ export default function App() {
           split={data.settings.split}
           leftoverRule={data.settings.leftoverRule}
           onChange={(split, leftoverRule) => update((d) => ({ ...d, settings: { ...d.settings, split, leftoverRule } }))}
-          onBack={() => setScreen(data.settings.setupDone ? 'home' : 'welcome')}
-          onNext={() => setScreen('bills')}
+          fromSettings={fromSettings}
+          onBack={() => setScreen(fromSettings ? 'settings' : data.settings.setupDone ? 'home' : 'welcome')}
+          onNext={() => setScreen(fromSettings ? 'settings' : 'bills')}
         />
       )
     case 'bills':
@@ -80,10 +87,11 @@ export default function App() {
         <SetupBills
           items={data.recurring}
           onChange={(recurring) => update((d) => ({ ...d, recurring }))}
-          onBack={() => setScreen('split')}
+          fromSettings={fromSettings}
+          onBack={() => setScreen(fromSettings ? 'settings' : 'split')}
           onDone={() => {
             update((d) => ({ ...d, settings: { ...d.settings, setupDone: true } }))
-            setScreen('home')
+            setScreen(fromSettings ? 'settings' : 'home')
           }}
         />
       )
@@ -114,7 +122,7 @@ export default function App() {
                 months: { ...d.months, [month]: { ...d.months[month], savings: d.months[month].savings + cents } },
               }))
             }
-            onEditSetup={() => setScreen('split')}
+            backupDue={needsBackupReminder(data, today)}
             onTab={goTab}
           />
         )
@@ -139,6 +147,32 @@ export default function App() {
           onOpenMonth={(month) => {
             setPastMonth(month)
             setScreen('review')
+          }}
+          onTab={goTab}
+        />
+      )
+    case 'settings':
+      return (
+        <Settings
+          data={data}
+          today={today}
+          onEditSplit={() => {
+            setFromSettings(true)
+            setScreen('split')
+          }}
+          onEditBills={() => {
+            setFromSettings(true)
+            setScreen('bills')
+          }}
+          onBackedUp={() => update((d) => ({ ...d, lastBackupAt: new Date().toISOString() }))}
+          onRestore={(restored) => {
+            replace(restored)
+            setScreen(restored.settings.setupDone ? 'settings' : 'welcome')
+          }}
+          onStartOver={() => {
+            replace(emptyData())
+            setFromSettings(false)
+            setScreen('welcome')
           }}
           onTab={goTab}
         />

@@ -9,6 +9,8 @@ interface Props {
   onChange: (items: RecurringItem[]) => void
   onBack: () => void
   onDone: () => void
+  /** Opened from Settings: no setup progress, and the button says Save. */
+  fromSettings?: boolean
 }
 
 function BillRow({
@@ -113,11 +115,11 @@ function Group({
   )
 }
 
-export function SetupBills({ items, onChange, onBack, onDone }: Props) {
+export function SetupBills({ items, onChange, onBack, onDone, fromSettings = false }: Props) {
   const named = items.filter((i) => i.name.trim() !== '')
   return (
     <Screen>
-      <StepHeader title="Setup" step={2} total={2} onBack={onBack} />
+      <StepHeader title={fromSettings ? 'Settings' : 'Setup'} step={fromSettings ? 1 : 2} total={fromSettings ? 1 : 2} onBack={onBack} />
       <div className="flex flex-col gap-2">
         <h1 className="font-serif text-[30px] leading-[1.15] font-medium">Your monthly bills</h1>
         <p className="leading-normal text-ink-soft">
@@ -139,7 +141,7 @@ export function SetupBills({ items, onChange, onBack, onDone }: Props) {
           onDone()
         }}
       >
-        Finish setup
+        {fromSettings ? 'Save' : 'Finish setup'}
       </PrimaryButton>
     </Screen>
   )

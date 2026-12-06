@@ -19,7 +19,7 @@ interface Props {
   checkInStarted: boolean
   onCheckIn: () => void
   onMoveToSavings: (month: string, cents: number) => void
-  onEditSetup: () => void
+  backupDue: boolean
   onTab: (tab: Tab) => void
 }
 
@@ -160,7 +160,14 @@ export function Dashboard(props: Props) {
           </TextButton>
         </p>
       )}
-      <TextButton onClick={props.onEditSetup}>Edit setup</TextButton>
+      {props.backupDue && (
+        <p className="text-center text-sm text-ink-soft">
+          Your budget lives only on this phone.{' '}
+          <TextButton className="inline min-h-0 text-sm" onClick={() => props.onTab('settings')}>
+            Save a copy
+          </TextButton>
+        </p>
+      )}
       <Tabs current="home" onChange={props.onTab} />
     </Screen>
   )
