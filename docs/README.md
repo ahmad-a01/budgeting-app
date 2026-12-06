@@ -1,0 +1,41 @@
+# Building Tally: the learning guide
+
+These docs explain what was built at each checkpoint, why it was built that way, and how to explore it yourself. They're written for a designer learning to read and change code, not for an engineer.
+
+## How to use this
+
+1. Open the checkpoint's page below alongside its pull request on GitHub.
+2. Read "What changed" first, then follow the "Try it yourself" steps.
+3. The "Concepts" sections explain one new idea at a time. Each idea is only explained once, in the checkpoint where it first appears.
+
+## Checkpoints
+
+| # | Checkpoint | Guide | Status |
+| --- | --- | --- | --- |
+| 1 | Foundation | [01-foundation.md](build-log/01-foundation.md) | Merged |
+| 2 | Setup screens | 02-setup.md | In review |
+| 3 | Monthly check-in | | Planned |
+| 4 | Review and close | | Planned |
+| 5 | Dashboard | | Planned |
+| 6 | History | | Planned |
+| 7 | Settings and backup | | Planned |
+| 8 | Polish | | Planned |
+
+## A map of the code
+
+```
+budgeting-app/
+├── index.html              The one HTML page. React fills in everything inside <div id="root">.
+├── vite.config.ts          Build settings: the site's address, Tailwind, and the home-screen app (PWA).
+├── public/                 Files copied as-is: favicon and app icons.
+├── src/
+│   ├── main.tsx            Starts React and puts <App /> on the page.
+│   ├── App.tsx             Decides which screen to show.
+│   ├── index.css           Design tokens (colours, fonts, shadows). Start here for any restyle.
+│   ├── components/         Reusable pieces, like the split bar and buttons.
+│   ├── screens/            One file per screen from the wireframes.
+│   ├── state/              How the app remembers your data while it runs.
+│   └── lib/                Plain logic with no visuals: money, budget math, saving.
+├── docs/                   You are here.
+└── .github/workflows/      The robot that tests, builds and publishes the site.
+```
