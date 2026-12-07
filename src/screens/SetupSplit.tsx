@@ -113,7 +113,7 @@ export function SetupSplit({ split, leftoverRule, onChange, onBack, onNext, from
               aria-pressed={leftoverRule === rule}
               onClick={() => onChange(split, rule)}
               className={`h-10 flex-1 rounded-[10px] text-[15px] ${
-                leftoverRule === rule ? 'bg-card font-semibold text-ink shadow-sm' : 'font-medium text-ink-soft'
+                leftoverRule === rule ? 'bg-card font-semibold text-ink shadow-sm' : 'font-medium text-ink'
               }`}
             >
               {label}
