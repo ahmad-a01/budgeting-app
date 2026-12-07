@@ -8,6 +8,8 @@ interface Props {
   onChange: (split: Split, leftoverRule: LeftoverRule) => void
   onBack: () => void
   onNext: () => void
+  /** Opened from Settings: no setup progress, and the button says Save. */
+  fromSettings?: boolean
 }
 
 const buckets = [
@@ -16,7 +18,7 @@ const buckets = [
   { key: 'wants', name: 'Wants', hint: 'fun, treats', color: 'bg-wants' },
 ] as const
 
-export function SetupSplit({ split, leftoverRule, onChange, onBack, onNext }: Props) {
+export function SetupSplit({ split, leftoverRule, onChange, onBack, onNext, fromSettings = false }: Props) {
   // The two handles sit at the end of needs and at the end of needs + future.
   const first = split.needs
   const second = split.needs + split.future
@@ -31,7 +33,7 @@ export function SetupSplit({ split, leftoverRule, onChange, onBack, onNext }: Pr
 
   return (
     <Screen>
-      <StepHeader title="Setup" step={1} total={2} onBack={onBack} />
+      <StepHeader title={fromSettings ? 'Settings' : 'Setup'} step={1} total={fromSettings ? 1 : 2} onBack={onBack} />
       <h1 className="font-serif text-[30px] leading-[1.15] font-medium">How should your money split?</h1>
 
       <Card className="flex flex-col gap-1.5 px-[18px] py-4">
@@ -121,7 +123,7 @@ export function SetupSplit({ split, leftoverRule, onChange, onBack, onNext }: Pr
       </fieldset>
 
       <div className="flex-1" />
-      <PrimaryButton onClick={onNext}>Next</PrimaryButton>
+      <PrimaryButton onClick={onNext}>{fromSettings ? 'Save' : 'Next'}</PrimaryButton>
     </Screen>
   )
 }

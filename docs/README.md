@@ -17,8 +17,8 @@ These docs explain what was built at each checkpoint, why it was built that way,
 | 3 | Monthly check-in | [03-check-in.md](build-log/03-check-in.md) | Merged |
 | 4 | Review and close | [04-review-close.md](build-log/04-review-close.md) | Merged |
 | 5 | Dashboard | [05-dashboard.md](build-log/05-dashboard.md) | Merged |
-| 6 | History | [06-history.md](build-log/06-history.md) | In review |
-| 7 | Settings and backup | | Planned |
+| 6 | History | [06-history.md](build-log/06-history.md) | Merged |
+| 7 | Settings and backup | [07-settings-backup.md](build-log/07-settings-backup.md) | In review |
 | 8 | Polish | | Planned |
 
 ## A map of the code
