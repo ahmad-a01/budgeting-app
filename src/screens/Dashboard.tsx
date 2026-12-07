@@ -53,14 +53,14 @@ export function Dashboard(props: Props) {
       <header className="flex items-center justify-between pt-1">
         <div className="flex items-center gap-2.5">
           <SplitBar split={plan} height={12} className="w-9" label="Tally" />
-          <span className="font-serif text-[22px] font-semibold">Tally</span>
+          <h1 className="font-serif text-[22px] font-semibold">Tally</h1>
         </div>
         <label className="relative flex h-10 items-center rounded-full border border-line bg-card pr-8 pl-3.5 text-sm font-semibold">
           <span className="sr-only">Month</span>
           <select
             value={entry.month}
             onChange={(e) => setSelected(e.target.value)}
-            className="appearance-none bg-transparent outline-none"
+            className="appearance-none bg-transparent"
           >
             {closed.map((m) => (
               <option key={m.month} value={m.month}>
@@ -99,7 +99,7 @@ export function Dashboard(props: Props) {
 
       <Card className="flex flex-col gap-3.5 px-5 py-[18px]">
         <div className="flex justify-between text-[13px] tracking-[0.12em] text-ink-soft uppercase">
-          <span>Actual / plan</span>
+          <span>This month vs your plan</span>
           <span>of {formatCents(entry.income)}</span>
         </div>
         {bars.map((b) => (
@@ -155,7 +155,7 @@ export function Dashboard(props: Props) {
       {!checkInDue && !checkInStarted && (
         <p className="text-center text-sm text-ink-soft">
           Next check-in: when {monthName(checkInKey)} ends.{' '}
-          <TextButton className="inline min-h-0 text-sm" onClick={props.onCheckIn}>
+          <TextButton inline onClick={props.onCheckIn}>
             Close it early
           </TextButton>
         </p>
@@ -163,7 +163,7 @@ export function Dashboard(props: Props) {
       {props.backupDue && (
         <p className="text-center text-sm text-ink-soft">
           Your budget lives only on this phone.{' '}
-          <TextButton className="inline min-h-0 text-sm" onClick={() => props.onTab('settings')}>
+          <TextButton inline onClick={() => props.onTab('settings')}>
             Save a copy
           </TextButton>
         </p>

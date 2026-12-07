@@ -59,7 +59,7 @@ export function Home({ split, leftoverRule, checkInKey, draft, onCheckIn, onEdit
       </section>
       <div className="flex flex-col items-center gap-1">
         <PrimaryButton onClick={onCheckIn}>{started ? `Continue ${month} check-in` : `Start ${month} check-in`}</PrimaryButton>
-        <TextButton onClick={onEditSetup}>Edit setup</TextButton>
+        <TextButton onClick={onEditSetup}>Change my split or bills</TextButton>
       </div>
     </Screen>
   )

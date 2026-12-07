@@ -126,7 +126,7 @@ export function Settings({ data, today, onEditSplit, onEditBills, onBackedUp, on
             </div>
           </Card>
         ) : (
-          <TextButton className="text-ink-soft" onClick={() => setConfirmingReset(true)}>
+          <TextButton quiet onClick={() => setConfirmingReset(true)}>
             Start over
           </TextButton>
         )}

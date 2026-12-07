@@ -1,4 +1,4 @@
-import type { ButtonHTMLAttributes, ReactNode } from 'react'
+import { useEffect, useRef, type ButtonHTMLAttributes, type ReactNode } from 'react'
 
 export function PrimaryButton({ className = '', ...props }: ButtonHTMLAttributes<HTMLButtonElement>) {
   return (
@@ -10,11 +10,20 @@ export function PrimaryButton({ className = '', ...props }: ButtonHTMLAttributes
   )
 }
 
-export function TextButton({ className = '', ...props }: ButtonHTMLAttributes<HTMLButtonElement>) {
+/**
+ * A text-only button. `inline` sits inside a sentence at its size; `quiet`
+ * uses the soft grey for actions that shouldn't draw the eye.
+ */
+export function TextButton({
+  className = '',
+  inline = false,
+  quiet = false,
+  ...props
+}: ButtonHTMLAttributes<HTMLButtonElement> & { inline?: boolean; quiet?: boolean }) {
   return (
     <button
       type="button"
-      className={`min-h-11 text-[15px] font-semibold text-link ${className}`}
+      className={`font-semibold ${inline ? 'inline text-[length:inherit]' : 'min-h-11 text-[15px]'} ${quiet ? 'text-ink-soft' : 'text-link'} ${className}`}
       {...props}
     />
   )
@@ -59,7 +68,7 @@ export function StepHeader({
         <span className="text-sm text-ink-soft">{title}</span>
         <span className="w-8" />
       </div>
-      <div className="flex gap-1.5" aria-label={`Step ${step} of ${total}`}>
+      <div className="flex gap-1.5" role="img" aria-label={`Step ${step} of ${total}`}>
         {Array.from({ length: total }, (_, i) => (
           <div key={i} className={`h-1 flex-1 rounded-full ${i < step ? 'bg-ink' : 'bg-line'}`} />
         ))}
@@ -68,9 +77,23 @@ export function StepHeader({
   )
 }
 
+/**
+ * The page frame for every screen. When a screen opens, it eases in and moves
+ * focus to its heading, so a screen reader announces where you are.
+ */
 export function Screen({ children }: { children: ReactNode }) {
+  const ref = useRef<HTMLElement>(null)
+  useEffect(() => {
+    const heading = ref.current?.querySelector('h1')
+    if (!heading) return
+    heading.tabIndex = -1
+    heading.focus({ preventScroll: true })
+  }, [])
   return (
-    <main className="mx-auto flex min-h-dvh max-w-md flex-col gap-5 px-5 pt-6 pb-[max(28px,env(safe-area-inset-bottom))]">
+    <main
+      ref={ref}
+      className="screen-in mx-auto flex min-h-dvh max-w-md flex-col gap-5 px-5 pt-6 pb-[max(28px,env(safe-area-inset-bottom))]"
+    >
       {children}
     </main>
   )
