@@ -119,11 +119,11 @@ export function SetupBills({ items, onChange, onBack, onDone, fromSettings = fal
   const named = items.filter((i) => i.name.trim() !== '')
   return (
     <Screen>
-      <StepHeader title={fromSettings ? 'Settings' : 'Setup'} step={fromSettings ? 1 : 2} total={fromSettings ? 1 : 2} onBack={onBack} />
+      <StepHeader title={fromSettings ? 'Settings' : 'Setup'} step={fromSettings ? 1 : 3} total={fromSettings ? 1 : 3} onBack={onBack} />
       <div className="flex flex-col gap-2">
         <h1 className="font-serif text-[30px] leading-[1.15] font-medium">Your monthly bills</h1>
         <p className="leading-normal text-ink-soft">
-          Add them once. Every month they're filled in for you, so you only fix what changed. All of these count as needs.
+          Add them once. When you close a month they're filled in for you, so you only fix what changed. All of these count as needs.
         </p>
       </div>
       <Group title="Bills" kind="bill" items={items.filter((i) => i.kind === 'bill')} all={items} onChange={onChange} />

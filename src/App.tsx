@@ -3,7 +3,7 @@ import type { RecurringItem } from './lib/budget'
 import { needsBackupReminder } from './lib/backup'
 import { newId } from './lib/id'
 import { closedMonths } from './lib/history'
-import { checkInMonth, draftMonth, lastClosedBefore, monthKey, withCurrentBills } from './lib/month'
+import { draftMonth, isPlanned, lastClosedBefore, monthKey, monthName, monthToClose, withCurrentBills } from './lib/month'
 import { emptyData, requestPersistence } from './lib/storage'
 import { SetupBills } from './screens/SetupBills'
 import { CheckIn } from './screens/CheckIn'
@@ -11,6 +11,7 @@ import { Closed } from './screens/Closed'
 import { Dashboard } from './screens/Dashboard'
 import { History } from './screens/History'
 import { Home } from './screens/Home'
+import { PlanMonth } from './screens/PlanMonth'
 import { Review, type CheckInStep } from './screens/Review'
 import { Settings } from './screens/Settings'
 import { SetupSplit } from './screens/SetupSplit'
@@ -18,7 +19,7 @@ import { Welcome } from './screens/Welcome'
 import { useTally } from './state/useTally'
 import type { Tab } from './components/Tabs'
 
-type ScreenName = 'welcome' | 'split' | 'bills' | 'home' | 'history' | 'settings' | 'checkin' | 'review' | 'closed'
+type ScreenName = 'welcome' | 'split' | 'plan' | 'monthSplit' | 'bills' | 'home' | 'history' | 'settings' | 'checkin' | 'review' | 'closed'
 
 const starterBills = (): RecurringItem[] => [
   { id: newId(), name: 'Rent', kind: 'bill', amount: 0, varies: false },
@@ -39,6 +40,8 @@ export default function App() {
   const [closedKey, setClosedKey] = useState<string | null>(null)
   /** True when the split or bills screen was opened from Settings, so it saves and returns there. */
   const [fromSettings, setFromSettings] = useState(false)
+  /** True while the plan screen is part of first-time setup. */
+  const [onboarding, setOnboarding] = useState(false)
 
   useEffect(() => {
     void requestPersistence()
@@ -48,9 +51,23 @@ export default function App() {
     window.scrollTo(0, 0)
   }, [screen])
 
-  const checkInKey = checkInMonth(data, today)
+  const { key: checkInKey, due: checkInDue } = monthToClose(data, today)
   const draft = data.months[checkInKey]
   const closed = closedMonths(data.months)
+  const currentKey = monthKey(today)
+  const current = data.months[currentKey]
+
+  /** Open the start-of-month plan for this month, creating the month if needed. */
+  const openPlan = (asOnboarding = false) => {
+    update((d) => {
+      const entry = draftMonth(d, currentKey)
+      // During first-time setup, the month follows whatever split was just chosen.
+      const split = asOnboarding && !isPlanned(entry) ? { ...d.settings.split } : entry.split
+      return { ...d, months: { ...d.months, [currentKey]: { ...entry, split } } }
+    })
+    setOnboarding(asOnboarding)
+    setScreen('plan')
+  }
   const goTab = (tab: Tab) => {
     setPastMonth(null)
     setFromSettings(false)
@@ -79,16 +96,52 @@ export default function App() {
           onChange={(split, leftoverRule) => update((d) => ({ ...d, settings: { ...d.settings, split, leftoverRule } }))}
           fromSettings={fromSettings}
           onBack={() => setScreen(fromSettings ? 'settings' : data.settings.setupDone ? 'home' : 'welcome')}
-          onNext={() => setScreen(fromSettings ? 'settings' : 'bills')}
+          onNext={() => (fromSettings ? setScreen('settings') : openPlan(true))}
         />
       )
+    case 'plan': {
+      if (!current) return null
+      return (
+        <PlanMonth
+          entry={current}
+          lastIncome={lastClosedBefore(data, currentKey)?.income}
+          onChange={(next) => update((d) => ({ ...d, months: { ...d.months, [next.month]: next } }))}
+          onChangeSplit={() => setScreen('monthSplit')}
+          onboarding={onboarding}
+          onBack={() => setScreen(onboarding ? 'split' : 'home')}
+          onDone={() => {
+            update((d) => ({
+              ...d,
+              months: {
+                ...d.months,
+                [currentKey]: { ...d.months[currentKey], plannedAt: d.months[currentKey].plannedAt ?? new Date().toISOString() },
+              },
+            }))
+            setScreen(onboarding ? 'bills' : 'home')
+          }}
+        />
+      )
+    }
+    case 'monthSplit': {
+      if (!current) return null
+      return (
+        <SetupSplit
+          split={current.split}
+          leftoverRule={current.leftoverTo}
+          forMonth={monthName(currentKey)}
+          onChange={(split) => update((d) => ({ ...d, months: { ...d.months, [currentKey]: { ...d.months[currentKey], split } } }))}
+          onBack={() => setScreen('plan')}
+          onNext={() => setScreen('plan')}
+        />
+      )
+    }
     case 'bills':
       return (
         <SetupBills
           items={data.recurring}
           onChange={(recurring) => update((d) => ({ ...d, recurring }))}
           fromSettings={fromSettings}
-          onBack={() => setScreen(fromSettings ? 'settings' : 'split')}
+          onBack={() => (fromSettings ? setScreen('settings') : openPlan(true))}
           onDone={() => {
             update((d) => ({ ...d, settings: { ...d.settings, setupDone: true } }))
             setScreen(fromSettings ? 'settings' : 'home')
@@ -112,9 +165,12 @@ export default function App() {
             recurring={data.recurring}
             plan={data.settings.split}
             leftoverRule={data.settings.leftoverRule}
+            currentKey={currentKey}
+            current={current}
+            onPlan={() => openPlan()}
             checkInKey={checkInKey}
-            checkInDue={checkInKey < monthKey(today)}
-            checkInStarted={!!draft && draft.income > 0}
+            checkInDue={checkInDue}
+            checkInStarted={false}
             onCheckIn={startCheckIn}
             onMoveToSavings={(month, cents) =>
               update((d) => ({
@@ -130,11 +186,16 @@ export default function App() {
       return (
         <Home
           split={data.settings.split}
-          leftoverRule={data.settings.leftoverRule}
-          checkInKey={checkInKey}
-          draft={draft}
+          currentKey={currentKey}
+          current={current}
+          closeKey={checkInKey}
+          closeDue={checkInDue}
+          onPlan={() => openPlan()}
           onCheckIn={startCheckIn}
-          onEditSetup={() => setScreen('split')}
+          onEditSetup={() => {
+            setFromSettings(true)
+            setScreen('settings')
+          }}
         />
       )
     }

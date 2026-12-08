@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { SplitBar } from '../components/SplitBar'
 import { Tabs, type Tab } from '../components/Tabs'
+import { ThisMonth } from '../components/ThisMonth'
 import { Card, Eyebrow, PrimaryButton, Screen, TextButton } from '../components/ui'
 import { summarize, type LeftoverRule, type MonthEntry, type RecurringItem, type Split } from '../lib/budget'
 import { insightFor } from '../lib/insights'
@@ -13,6 +14,10 @@ interface Props {
   recurring: RecurringItem[]
   plan: Split
   leftoverRule: LeftoverRule
+  /** This calendar month and its plan, if made. */
+  currentKey: string
+  current?: MonthEntry
+  onPlan: () => void
   checkInKey: string
   /** True when the month to check in has ended, so it's time to close it. */
   checkInDue: boolean
@@ -77,15 +82,19 @@ export function Dashboard(props: Props) {
       {(checkInDue || checkInStarted) && (
         <Card className="flex flex-col gap-3 p-[18px]">
           <span className="leading-snug">
-            <b>{checkInStarted ? `${monthName(checkInKey)} is in progress.` : `Time to close ${monthName(checkInKey)}.`}</b>
+            <b>{checkInStarted ? `Closing ${monthName(checkInKey)} is in progress.` : `${monthName(checkInKey)} is over. Time to check how it went.`}</b>
             <br />
-            <span className="text-sm text-ink-soft">About 3 minutes. Most numbers are already filled in.</span>
+            <span className="text-sm text-ink-soft">A few minutes. Most numbers are already filled in.</span>
           </span>
           <PrimaryButton className="h-12" onClick={props.onCheckIn}>
-            {checkInStarted ? 'Continue check-in' : 'Start check-in'}
+            {checkInStarted ? `Continue closing ${monthName(checkInKey)}` : `Close ${monthName(checkInKey)}`}
           </PrimaryButton>
         </Card>
       )}
+
+      <ThisMonth monthKey={props.currentKey} entry={props.current} onPlan={props.onPlan} />
+
+      <h2 className="pt-3 font-serif text-[22px] font-medium">How {monthName(entry.month)} went</h2>
 
       <Card className="flex flex-col gap-1 p-5">
         <Eyebrow>{heroLabel}</Eyebrow>
@@ -154,7 +163,7 @@ export function Dashboard(props: Props) {
       <div className="flex-1" />
       {!checkInDue && !checkInStarted && (
         <p className="text-center text-sm text-ink-soft">
-          Next check-in: when {monthName(checkInKey)} ends.{' '}
+          When {monthName(checkInKey)} ends, you'll check how it went.{' '}
           <TextButton inline onClick={props.onCheckIn}>
             Close it early
           </TextButton>

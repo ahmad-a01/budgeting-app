@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { planFields } from './fixtures.test-helpers'
 import type { MonthEntry } from './budget'
-import { checkInMonth, draftMonth, monthKey, monthName, previousMonthKey, withCurrentBills } from './month'
+import { draftMonth, isPlanned, monthToClose, monthKey, monthName, previousMonthKey, withCurrentBills } from './month'
 import { emptyData } from './storage'
 
 const october: MonthEntry = {
@@ -36,12 +36,38 @@ describe('month keys', () => {
   })
 })
 
-describe('checkInMonth', () => {
-  it('is last month until last month is closed', () => {
+describe('monthToClose', () => {
+  const today = new Date(2026, 11, 6)
+
+  it('is this month, not yet due, for someone who just started', () => {
+    expect(monthToClose(setup(), today)).toEqual({ key: '2026-12', due: false })
+  })
+
+  it('is an earlier month that was planned but never closed', () => {
     const data = setup()
-    expect(checkInMonth(data, new Date(2026, 11, 6))).toBe('2026-11')
+    data.months['2026-11'] = { ...october, month: '2026-11', plannedAt: '2026-11-01T00:00:00.000Z', closedAt: null }
+    expect(monthToClose(data, today)).toEqual({ key: '2026-11', due: true })
+  })
+
+  it('moves on once that month is closed', () => {
+    const data = setup()
     data.months['2026-11'] = { ...october, month: '2026-11', closedAt: '2026-12-01T00:00:00.000Z' }
-    expect(checkInMonth(data, new Date(2026, 11, 31))).toBe('2026-12')
+    expect(monthToClose(data, today)).toEqual({ key: '2026-12', due: false })
+  })
+
+  it('does not chase months that were never opened', () => {
+    const data = setup()
+    data.months['2026-10'] = { ...october, closedAt: null, income: 0, plannedAt: null }
+    expect(monthToClose(data, today)).toEqual({ key: '2026-12', due: false })
+  })
+})
+
+describe('isPlanned', () => {
+  it('needs both a confirmed plan and some income', () => {
+    expect(isPlanned(undefined)).toBe(false)
+    expect(isPlanned({ ...october, plannedAt: null })).toBe(false)
+    expect(isPlanned({ ...october, plannedAt: '2026-10-01T00:00:00.000Z' })).toBe(true)
+    expect(isPlanned({ ...october, plannedAt: '2026-10-01T00:00:00.000Z', income: 0 })).toBe(false)
   })
 })
 
