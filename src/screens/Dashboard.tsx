@@ -3,70 +3,78 @@ import { SplitBar } from '../components/SplitBar'
 import { Tabs, type Tab } from '../components/Tabs'
 import { ThisMonth } from '../components/ThisMonth'
 import { Card, Eyebrow, PrimaryButton, Screen, TextButton } from '../components/ui'
-import { summarize, type LeftoverRule, type MonthEntry, type RecurringItem, type Split } from '../lib/budget'
+import type { MonthEntry, RecurringItem, Split } from '../lib/budget'
+import { BUCKET_INFO } from '../lib/buckets'
+import { bucketStatus } from '../lib/closing'
 import { insightFor } from '../lib/insights'
 import { formatCents } from '../lib/money'
 import { monthName } from '../lib/month'
+import { checkMonth } from '../lib/plan'
 
 interface Props {
   /** Closed months, newest first. Never empty. */
   closed: MonthEntry[]
   recurring: RecurringItem[]
+  /** The usual split, for the logo. */
   plan: Split
-  leftoverRule: LeftoverRule
   /** This calendar month and its plan, if made. */
   currentKey: string
   current?: MonthEntry
   onPlan: () => void
   checkInKey: string
-  /** True when the month to check in has ended, so it's time to close it. */
+  /** True when the month to close has ended, so it's time to close it. */
   checkInDue: boolean
-  checkInStarted: boolean
   onCheckIn: () => void
-  onMoveToSavings: (month: string, cents: number) => void
   backupDue: boolean
   onTab: (tab: Tab) => void
 }
 
-const bars = [
-  { key: 'needs', name: 'Needs', color: 'bg-needs' },
-  { key: 'future', name: 'Future you', color: 'bg-future' },
-  { key: 'wants', name: 'Wants', color: 'bg-wants' },
-] as const
-
+/**
+ * Home once a month has been closed. Top to bottom: anything due, this
+ * month's targets, then how a closed month went against its plan.
+ */
 export function Dashboard(props: Props) {
-  const { closed, recurring, plan, leftoverRule, checkInKey, checkInDue, checkInStarted } = props
+  const { closed, recurring, plan, checkInKey, checkInDue } = props
   const [selected, setSelected] = useState(closed[0].month)
-  const [dismissed, setDismissed] = useState<string[]>([])
 
   const index = Math.max(0, closed.findIndex((m) => m.month === selected))
   const entry = closed[index]
-  const previous = closed[index + 1]
-  const s = summarize(entry, leftoverRule)
-  const insight = insightFor(entry, previous, recurring, plan, leftoverRule)
-  const showInsight = !dismissed.includes(entry.month)
-
-  const heroLabel = s.leftover < 0 ? 'Short this month' : leftoverRule === 'wants' ? 'Yours to spend' : 'Extra to savings'
-  const notes: Record<(typeof bars)[number]['key'], string> = {
-    needs: formatCents(s.needs),
-    future: formatCents(s.future),
-    wants: leftoverRule === 'wants' && s.leftover > 0 ? 'incl. leftover' : formatCents(s.wants),
-  }
+  const check = checkMonth(entry)
+  const insight = insightFor(entry, closed[index + 1], recurring)
+  const leftoverLine =
+    check.leftover < 0
+      ? `${formatCents(-check.leftover)} short`
+      : check.leftover === 0
+        ? 'Nothing left over'
+        : `${formatCents(check.leftover)} left over, ${entry.leftoverTo === 'wants' ? 'yours to enjoy' : 'to savings'}`
 
   return (
     <Screen>
-      <header className="flex items-center justify-between pt-1">
-        <div className="flex items-center gap-2.5">
-          <SplitBar split={plan} height={12} className="w-9" label="Tally" />
-          <h1 className="font-serif text-[22px] font-semibold">Tally</h1>
-        </div>
+      <header className="flex items-center gap-2.5 pt-1">
+        <SplitBar split={plan} height={12} className="w-9" label="Tally" />
+        <h1 className="font-serif text-[22px] font-semibold">Tally</h1>
+      </header>
+
+      {checkInDue && (
+        <Card className="flex flex-col gap-3 p-[18px]">
+          <span className="leading-snug">
+            <b>{monthName(checkInKey)} is over. Time to check how it went.</b>
+            <br />
+            <span className="text-sm text-ink-soft">A few minutes. Most numbers are already filled in.</span>
+          </span>
+          <PrimaryButton className="h-12" onClick={props.onCheckIn}>
+            Close {monthName(checkInKey)}
+          </PrimaryButton>
+        </Card>
+      )}
+
+      <ThisMonth monthKey={props.currentKey} entry={props.current} onPlan={props.onPlan} />
+
+      <div className="flex items-center justify-between pt-3">
+        <h2 className="font-serif text-[22px] font-medium">How it went</h2>
         <label className="relative flex h-10 items-center rounded-full border border-line bg-card pr-8 pl-3.5 text-sm font-semibold">
           <span className="sr-only">Month</span>
-          <select
-            value={entry.month}
-            onChange={(e) => setSelected(e.target.value)}
-            className="appearance-none bg-transparent"
-          >
+          <select value={entry.month} onChange={(e) => setSelected(e.target.value)} className="appearance-none bg-transparent">
             {closed.map((m) => (
               <option key={m.month} value={m.month}>
                 {monthName(m.month, true)}
@@ -77,91 +85,52 @@ export function Dashboard(props: Props) {
             <path d="M6 9l6 6 6-6" />
           </svg>
         </label>
-      </header>
+      </div>
 
-      {(checkInDue || checkInStarted) && (
-        <Card className="flex flex-col gap-3 p-[18px]">
-          <span className="leading-snug">
-            <b>{checkInStarted ? `Closing ${monthName(checkInKey)} is in progress.` : `${monthName(checkInKey)} is over. Time to check how it went.`}</b>
-            <br />
-            <span className="text-sm text-ink-soft">A few minutes. Most numbers are already filled in.</span>
+      <Card className="flex flex-col gap-4 px-5 py-[18px]">
+        <div className="flex flex-col gap-1">
+          <Eyebrow>{monthName(entry.month)} vs its plan</Eyebrow>
+          <span className="font-serif text-[30px] leading-tight font-medium">
+            {check.hits === 3 ? 'All 3 targets hit' : `${check.hits} of 3 targets hit`}
           </span>
-          <PrimaryButton className="h-12" onClick={props.onCheckIn}>
-            {checkInStarted ? `Continue closing ${monthName(checkInKey)}` : `Close ${monthName(checkInKey)}`}
-          </PrimaryButton>
-        </Card>
-      )}
-
-      <ThisMonth monthKey={props.currentKey} entry={props.current} onPlan={props.onPlan} />
-
-      <h2 className="pt-3 font-serif text-[22px] font-medium">How {monthName(entry.month)} went</h2>
-
-      <Card className="flex flex-col gap-1 p-5">
-        <Eyebrow>{heroLabel}</Eyebrow>
-        <span className="tabular font-serif text-[60px] leading-[1.05] font-medium tracking-[-0.02em]">
-          {formatCents(Math.abs(s.leftover))}
-        </span>
-        <span className="text-sm text-ink-soft">
-          {monthName(entry.month)}'s {s.leftover < 0 ? 'shortfall' : 'leftover'} · income {formatCents(entry.income)}
-        </span>
+          <span className="text-sm text-ink-soft">
+            {leftoverLine} · income {formatCents(entry.income)}
+          </span>
+        </div>
+        {check.buckets.map((b) => {
+          const info = BUCKET_INFO.find((i) => i.key === b.bucket)!
+          // The bar's full width is whichever is bigger, actual or target, so going over is visible.
+          const scale = Math.max(b.actual, b.target, 1)
+          return (
+            <div key={b.bucket} className="flex flex-col gap-1.5">
+              <div className="flex justify-between text-sm">
+                <span>
+                  <b>{info.name}</b> <span className="text-ink-soft">{bucketStatus(b)}</span>
+                </span>
+                <span className="tabular">
+                  <b>{formatCents(b.actual)}</b> <span className="text-ink-soft">/ {formatCents(b.target)}</span>
+                </span>
+              </div>
+              <div
+                role="img"
+                aria-label={`${info.name}: ${formatCents(b.actual)} of ${formatCents(b.target)} target. ${bucketStatus(b)}.`}
+                className="relative h-2.5 rounded-full bg-line"
+              >
+                <div className={`h-2.5 rounded-full ${info.color}`} style={{ width: `${(b.actual / scale) * 100}%` }} />
+                <div className="absolute -top-1 h-[18px] w-0.5 bg-ink" style={{ left: `calc(${(b.target / scale) * 100}% - 1px)` }} />
+              </div>
+            </div>
+          )
+        })}
+        <p className="text-[13px] text-ink-soft">The dark line is the target.</p>
       </Card>
 
-      <Card className="flex flex-col gap-3.5 px-5 py-[18px]">
-        <div className="flex justify-between text-[13px] tracking-[0.12em] text-ink-soft uppercase">
-          <span>This month vs your plan</span>
-          <span>of {formatCents(entry.income)}</span>
-        </div>
-        {bars.map((b) => (
-          <div key={b.key} className="flex flex-col gap-1.5">
-            <div className="flex justify-between text-sm">
-              <span>
-                <b>{b.name}</b> <span className="text-ink-soft">{notes[b.key]}</span>
-              </span>
-              <span className="tabular">
-                <b>{s.percent[b.key]}%</b> <span className="text-ink-soft">/ {plan[b.key]}%</span>
-              </span>
-            </div>
-            <div
-              role="img"
-              aria-label={`${b.name}: ${s.percent[b.key]}% of income, plan ${plan[b.key]}%`}
-              className="relative h-2.5 rounded-full bg-line"
-            >
-              <div className={`h-2.5 rounded-full ${b.color}`} style={{ width: `${Math.min(s.percent[b.key], 100)}%` }} />
-              <div className="absolute -top-1 h-[18px] w-0.5 bg-ink" style={{ left: `${plan[b.key]}%` }} />
-            </div>
-          </div>
-        ))}
-      </Card>
-
-      {showInsight && (
-        <div className="flex flex-col gap-3 rounded-[var(--radius-card)] bg-paper-deep px-5 py-[18px]">
-          <p className="leading-normal">{insight.text}</p>
-          {insight.action && (
-            <div className="flex gap-2">
-              <button
-                type="button"
-                onClick={() => {
-                  props.onMoveToSavings(entry.month, insight.action!.moveToSavings)
-                  setDismissed([...dismissed, entry.month])
-                }}
-                className="h-11 flex-1 rounded-xl border border-ink bg-card text-[15px] font-semibold"
-              >
-                {insight.action.label}
-              </button>
-              <button
-                type="button"
-                onClick={() => setDismissed([...dismissed, entry.month])}
-                className="h-11 px-3.5 text-[15px] font-medium text-ink-soft"
-              >
-                Not now
-              </button>
-            </div>
-          )}
-        </div>
-      )}
+      <div className="rounded-[var(--radius-card)] bg-paper-deep px-5 py-[18px]">
+        <p className="leading-normal">{insight}</p>
+      </div>
 
       <div className="flex-1" />
-      {!checkInDue && !checkInStarted && (
+      {!checkInDue && (
         <p className="text-center text-sm text-ink-soft">
           When {monthName(checkInKey)} ends, you'll check how it went.{' '}
           <TextButton inline onClick={props.onCheckIn}>

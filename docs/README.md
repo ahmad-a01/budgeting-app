@@ -23,6 +23,7 @@ These docs explain what was built at each checkpoint, why it was built that way,
 | 9 | Plan and actual, in the data | [09-plan-data.md](build-log/09-plan-data.md) | Merged |
 | 10 | Plan your month | [10-plan-screens.md](build-log/10-plan-screens.md) | Merged |
 | 11 | Check and close the month | [11-month-end-check.md](build-log/11-month-end-check.md) | Merged |
+| 12 | Plan vs actual everywhere | [12-plan-vs-actual.md](build-log/12-plan-vs-actual.md) | Merged |
 
 ## A map of the code
 

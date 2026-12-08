@@ -164,20 +164,12 @@ export default function App() {
             closed={closed}
             recurring={data.recurring}
             plan={data.settings.split}
-            leftoverRule={data.settings.leftoverRule}
             currentKey={currentKey}
             current={current}
             onPlan={() => openPlan()}
             checkInKey={checkInKey}
             checkInDue={checkInDue}
-            checkInStarted={false}
             onCheckIn={startCheckIn}
-            onMoveToSavings={(month, cents) =>
-              update((d) => ({
-                ...d,
-                months: { ...d.months, [month]: { ...d.months[month], savings: d.months[month].savings + cents } },
-              }))
-            }
             backupDue={needsBackupReminder(data, today)}
             onTab={goTab}
           />
@@ -203,8 +195,6 @@ export default function App() {
       return (
         <History
           closed={closed}
-          plan={data.settings.split}
-          leftoverRule={data.settings.leftoverRule}
           onOpenMonth={(month) => {
             setPastMonth(month)
             setScreen('review')
