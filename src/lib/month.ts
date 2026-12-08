@@ -18,14 +18,23 @@ export function monthName(key: string, withYear = false): string {
 }
 
 /**
- * Which month to check in. You close a month after it ends, so by default
- * it's last month. If last month is already closed, it's this month (for
- * people who like to close on the last day).
+ * Which month to close next, and whether it's due.
+ *
+ * The oldest month before this one that was started (planned, or with numbers
+ * in it) but never closed. Months you never opened aren't chased. If there's
+ * none, it's this month, which you can close early on its last day.
  */
-export function checkInMonth(data: TallyData, today: Date): string {
+export function monthToClose(data: TallyData, today: Date): { key: string; due: boolean } {
   const current = monthKey(today)
-  const previous = previousMonthKey(current)
-  return data.months[previous]?.closedAt ? current : previous
+  const open = Object.values(data.months)
+    .filter((m) => !m.closedAt && m.month < current && (m.plannedAt || m.income > 0))
+    .sort((a, b) => a.month.localeCompare(b.month))[0]
+  return open ? { key: open.month, due: true } : { key: current, due: false }
+}
+
+/** True once the start-of-month plan is set: income entered and confirmed. */
+export function isPlanned(entry: MonthEntry | undefined): entry is MonthEntry {
+  return !!entry?.plannedAt && entry.income > 0
 }
 
 /** The most recent closed month before `key`, if any. */

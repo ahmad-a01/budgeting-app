@@ -5,7 +5,7 @@ import { DEFAULT_SPLIT } from '../lib/budget'
 import { importBackup, type TallyData } from '../lib/storage'
 
 const promises = [
-  { title: 'Once a month, not every day', body: 'No receipts to log. Just a few totals.' },
+  { title: 'Plan once, check once', body: 'Set your targets when the month starts. See how you did when it ends.' },
   { title: 'Private by design', body: 'No bank login, no account. It stays on this phone.' },
   { title: 'No judgement', body: 'Plain words, no red alarms. Just what happened.' },
 ]
@@ -30,9 +30,9 @@ export function Welcome({ onStart, onRestore }: { onStart: () => void; onRestore
       </header>
 
       <section className="flex flex-1 flex-col justify-center gap-7">
-        <h1 className="font-serif text-[40px] leading-[1.15] font-medium">Close your month in 3 minutes.</h1>
+        <h1 className="font-serif text-[40px] leading-[1.15] font-medium">Know where every dollar should go.</h1>
         <p className="text-[17px] leading-normal text-ink-soft">
-          A calm, once-a-month check-in that shows where your money went and what's left for you.
+          Tell Tally what you'll take home. It splits it into needs, future you and wants, so you know exactly what to spend and save.
         </p>
         <ul className="flex flex-col gap-4">
           {promises.map((p) => (

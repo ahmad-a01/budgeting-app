@@ -37,6 +37,7 @@ export function historyLine(closedNewestFirst: MonthEntry[], plan: Split, rule: 
   const n = closedNewestFirst.length
   const streak = futureStreak(closedNewestFirst, plan, rule)
   if (streak >= 2) return `Future you has been on plan ${streak} months in a row.`
+  if (n === 0) return 'No months closed yet. Each one shows up here once you close it.'
   if (n === 1) return 'Your first month is in the books.'
   return `${n} months closed so far.`
 }

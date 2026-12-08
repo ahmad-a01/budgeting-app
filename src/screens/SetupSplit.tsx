@@ -10,6 +10,8 @@ interface Props {
   onNext: () => void
   /** Opened from Settings: no setup progress, and the button says Save. */
   fromSettings?: boolean
+  /** Set to a month name ("December") to change the split for that month only. */
+  forMonth?: string
 }
 
 const buckets = [
@@ -18,7 +20,7 @@ const buckets = [
   { key: 'wants', name: 'Wants', hint: 'fun, treats', color: 'bg-wants' },
 ] as const
 
-export function SetupSplit({ split, leftoverRule, onChange, onBack, onNext, fromSettings = false }: Props) {
+export function SetupSplit({ split, leftoverRule, onChange, onBack, onNext, fromSettings = false, forMonth }: Props) {
   // The two handles sit at the end of needs and at the end of needs + future.
   const first = split.needs
   const second = split.needs + split.future
@@ -33,8 +35,16 @@ export function SetupSplit({ split, leftoverRule, onChange, onBack, onNext, from
 
   return (
     <Screen>
-      <StepHeader title={fromSettings ? 'Settings' : 'Setup'} step={1} total={fromSettings ? 1 : 2} onBack={onBack} />
-      <h1 className="font-serif text-[30px] leading-[1.15] font-medium">How should your money split?</h1>
+      <StepHeader
+        title={forMonth ? `Plan ${forMonth}` : fromSettings ? 'Settings' : 'Setup'}
+        step={1}
+        total={forMonth || fromSettings ? 1 : 3}
+        onBack={onBack}
+      />
+      <h1 className="font-serif text-[30px] leading-[1.15] font-medium">
+        {forMonth ? `How should ${forMonth} split?` : 'How should your money split?'}
+      </h1>
+      {forMonth && <p className="-mt-2 leading-normal text-ink-soft">Just for {forMonth}. Your usual split stays the same.</p>}
 
       <Card className="flex flex-col gap-1.5 px-[18px] py-4">
         <Eyebrow>The idea in one line</Eyebrow>
@@ -96,34 +106,36 @@ export function SetupSplit({ split, leftoverRule, onChange, onBack, onNext, from
         ))}
       </div>
 
-      <fieldset className="flex flex-col gap-2">
-        <legend className="mb-2">
-          <b>Money left over</b> <span className="text-ink-soft">at month's end goes to</span>
-        </legend>
-        <div className="flex gap-1 rounded-[14px] bg-line p-1">
-          {(
-            [
-              ['wants', 'Me (wants)'],
-              ['savings', 'Savings'],
-            ] as const
-          ).map(([rule, label]) => (
-            <button
-              key={rule}
-              type="button"
-              aria-pressed={leftoverRule === rule}
-              onClick={() => onChange(split, rule)}
-              className={`h-10 flex-1 rounded-[10px] text-[15px] ${
-                leftoverRule === rule ? 'bg-card font-semibold text-ink shadow-sm' : 'font-medium text-ink'
-              }`}
-            >
-              {label}
-            </button>
-          ))}
-        </div>
-      </fieldset>
+      {!forMonth && (
+        <fieldset className="flex flex-col gap-2">
+          <legend className="mb-2">
+            <b>Money left over</b> <span className="text-ink-soft">at month's end usually goes to</span>
+          </legend>
+          <div className="flex gap-1 rounded-[14px] bg-line p-1">
+            {(
+              [
+                ['wants', 'Me (wants)'],
+                ['savings', 'Savings'],
+              ] as const
+            ).map(([rule, label]) => (
+              <button
+                key={rule}
+                type="button"
+                aria-pressed={leftoverRule === rule}
+                onClick={() => onChange(split, rule)}
+                className={`h-10 flex-1 rounded-[10px] text-[15px] ${
+                  leftoverRule === rule ? 'bg-card font-semibold text-ink shadow-sm' : 'font-medium text-ink'
+                }`}
+              >
+                {label}
+              </button>
+            ))}
+          </div>
+        </fieldset>
+      )}
 
       <div className="flex-1" />
-      <PrimaryButton onClick={onNext}>{fromSettings ? 'Save' : 'Next'}</PrimaryButton>
+      <PrimaryButton onClick={onNext}>{forMonth ? `Use this for ${forMonth}` : fromSettings ? 'Save' : 'Next'}</PrimaryButton>
     </Screen>
   )
 }
