@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest'
+import { planFields } from './fixtures.test-helpers'
 import { isValidSplit, PRESETS, summarize, type MonthEntry } from './budget'
 import { formatCents, parseCents } from './money'
 import { CURRENT_VERSION, emptyData, exportBackup, importBackup, migrate } from './storage'
@@ -6,6 +7,7 @@ import { CURRENT_VERSION, emptyData, exportBackup, importBackup, migrate } from 
 // November from the wireframes: income $4,250.
 const november: MonthEntry = {
   month: '2026-11',
+  ...planFields,
   income: 425_000,
   bills: { rent: 120_000, electricity: 9_200, internet: 6_500, phone: 4_500, spotify: 1_199, gym: 3_001 },
   creditCard: 86_000,

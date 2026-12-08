@@ -19,7 +19,8 @@ These docs explain what was built at each checkpoint, why it was built that way,
 | 5 | Dashboard | [05-dashboard.md](build-log/05-dashboard.md) | Merged |
 | 6 | History | [06-history.md](build-log/06-history.md) | Merged |
 | 7 | Settings and backup | [07-settings-backup.md](build-log/07-settings-backup.md) | Merged |
-| 8 | Polish | [08-polish.md](build-log/08-polish.md) | In review |
+| 8 | Polish | [08-polish.md](build-log/08-polish.md) | Merged |
+| 9 | Plan and actual, in the data | [09-plan-data.md](build-log/09-plan-data.md) | In review |
 
 ## A map of the code
 

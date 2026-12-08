@@ -1,17 +1,19 @@
-import { DEFAULT_SPLIT, type LeftoverRule, type MonthEntry, type RecurringItem, type Split } from './budget'
+import { actualFromItems, DEFAULT_SPLIT, type LeftoverRule, type MonthEntry, type RecurringItem, type Split } from './budget'
 
 /**
  * Everything Tally knows lives in one object in the browser's localStorage.
  * It carries a version number: when the shape changes, bump CURRENT_VERSION
  * and add a step to MIGRATIONS so people's saved months upgrade instead of breaking.
  */
-export const CURRENT_VERSION = 1
+export const CURRENT_VERSION = 2
 const STORAGE_KEY = 'tally'
 
 export interface TallyData {
   version: number
   settings: {
+    /** The default split for a new month. */
     split: Split
+    /** The default choice for leftover money when closing a month. */
     leftoverRule: LeftoverRule
     setupDone: boolean
   }
@@ -35,7 +37,24 @@ type Migration = (old: Record<string, unknown>) => Record<string, unknown>
 
 /** MIGRATIONS[n] upgrades data from version n to n + 1. */
 const MIGRATIONS: Record<number, Migration> = {
-  // 1: (old) => ({ ...old, version: 2, newField: 'default' }),
+  // Version 2 (checkpoint 9): each month keeps its own plan and actual totals.
+  // Saved months get the split and leftover choice from settings, and their
+  // actual totals are worked out from the line items they already have.
+  1: (old) => {
+    const settings = old.settings as TallyData['settings']
+    const months = old.months as Record<string, MonthEntry>
+    const upgraded: Record<string, MonthEntry> = {}
+    for (const [key, m] of Object.entries(months)) {
+      upgraded[key] = {
+        ...m,
+        split: { ...settings.split },
+        plannedAt: m.closedAt,
+        actual: actualFromItems(m),
+        leftoverTo: settings.leftoverRule,
+      }
+    }
+    return { ...old, version: 2, months: upgraded }
+  },
 }
 
 export function migrate(raw: unknown): TallyData {

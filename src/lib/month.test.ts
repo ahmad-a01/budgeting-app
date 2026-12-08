@@ -1,10 +1,12 @@
 import { describe, expect, it } from 'vitest'
+import { planFields } from './fixtures.test-helpers'
 import type { MonthEntry } from './budget'
 import { checkInMonth, draftMonth, monthKey, monthName, previousMonthKey, withCurrentBills } from './month'
 import { emptyData } from './storage'
 
 const october: MonthEntry = {
   month: '2026-10',
+  ...planFields,
   income: 425_000,
   bills: { rent: 120_000, power: 8_800 },
   creditCard: 70_000,

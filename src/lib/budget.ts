@@ -30,11 +30,28 @@ export interface RecurringItem {
   varies: boolean
 }
 
-/** Everything entered for one month. Subscriptions and bills are always needs. */
+/** One amount per bucket: needs, future you (savings and investing), wants. */
+export type Amounts = Record<Bucket, Cents>
+
+/**
+ * Everything for one month. The loop: at the start, income and split make the
+ * plan (a dollar target per bucket); at the end, `actual` holds what really
+ * happened; closing picks where any leftover goes.
+ */
 export interface MonthEntry {
   /** "2026-11" */
   month: string
   income: Cents
+  /** This month's split. Starts as the default from settings, and can be changed for one month. */
+  split: Split
+  /** When the start-of-month plan was made. Null until then. */
+  plannedAt: string | null
+  /** What was really spent or saved per bucket, entered at the end of the month. */
+  actual: Amounts
+  /** Where money left over goes when the month closes. */
+  leftoverTo: LeftoverRule
+  /* Optional breakdown: line items that can add up into the needs and future totals.
+     Subscriptions and bills are always needs. */
   /** Amount per recurring item id for this month. */
   bills: Record<string, Cents>
   /** The full credit card payoff (groceries, gas, takeout...). */
@@ -76,6 +93,23 @@ export function summarize(entry: MonthEntry, rule: LeftoverRule): MonthSummary {
     wants,
     leftover,
     percent: { needs: pct(needs), future: pct(future), wants: pct(wants) },
+  }
+}
+
+/**
+ * Bucket totals from the optional line items: bills and the card are needs
+ * (minus the card's wants), savings and investments are future you, and the
+ * card's wants are wants.
+ */
+export function actualFromItems(
+  entry: Pick<MonthEntry, 'bills' | 'creditCard' | 'creditCardWants' | 'savings' | 'investments'>,
+): Amounts {
+  const billsTotal = Object.values(entry.bills).reduce((sum, c) => sum + c, 0)
+  const cardWants = Math.min(entry.creditCardWants, entry.creditCard)
+  return {
+    needs: billsTotal + entry.creditCard - cardWants,
+    future: entry.savings + entry.investments,
+    wants: cardWants,
   }
 }
 

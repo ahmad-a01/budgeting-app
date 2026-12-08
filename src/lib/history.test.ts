@@ -1,9 +1,11 @@
 import { describe, expect, it } from 'vitest'
+import { planFields } from './fixtures.test-helpers'
 import { DEFAULT_SPLIT, type MonthEntry } from './budget'
 import { chartPoints, closedMonths, futureStreak, historyLine } from './history'
 
 const month = (key: string, savings: number, closed = true): MonthEntry => ({
   month: key,
+  ...planFields,
   income: 100_000,
   bills: { rent: 50_000 },
   creditCard: 0,

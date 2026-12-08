@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest'
+import { planFields } from './fixtures.test-helpers'
 import { DEFAULT_SPLIT, type MonthEntry, type RecurringItem } from './budget'
 import { insightFor } from './insights'
 
@@ -6,6 +7,7 @@ const recurring: RecurringItem[] = [{ id: 'rent', name: 'Rent', kind: 'bill', am
 
 const november: MonthEntry = {
   month: '2026-11',
+  ...planFields,
   income: 425_000,
   bills: { rent: 120_000, other: 24_400 },
   creditCard: 86_000,
