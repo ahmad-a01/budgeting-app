@@ -1,10 +1,12 @@
 import { describe, expect, it } from 'vitest'
+import { planFields } from './fixtures.test-helpers'
 import type { MonthEntry } from './budget'
 import { backupAge, backupFileName, needsBackupReminder } from './backup'
 import { emptyData } from './storage'
 
 const closedOn = (month: string, closedAt: string): MonthEntry => ({
   month,
+  ...planFields,
   income: 1,
   bills: {},
   creditCard: 0,

@@ -52,9 +52,13 @@ export function draftMonth(data: TallyData, key: string): MonthEntry {
   return {
     month: key,
     income: last?.income ?? 0,
+    split: { ...data.settings.split },
+    plannedAt: null,
+    leftoverTo: data.settings.leftoverRule,
     bills,
     creditCard: 0,
     creditCardWants: 0,
+    otherWants: 0,
     savings: last?.savings ?? 0,
     investments: last?.investments ?? 0,
     closedAt: null,

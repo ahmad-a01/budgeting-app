@@ -30,17 +30,34 @@ export interface RecurringItem {
   varies: boolean
 }
 
-/** Everything entered for one month. Subscriptions and bills are always needs. */
+/** One amount per bucket: needs, future you (savings and investing), wants. */
+export type Amounts = Record<Bucket, Cents>
+
+/**
+ * Everything for one month. The loop: at the start, income and split make the
+ * plan (a dollar target per bucket); at the end, the line items say what really
+ * happened; closing picks where any leftover goes.
+ */
 export interface MonthEntry {
   /** "2026-11" */
   month: string
   income: Cents
+  /** This month's split. Starts as the default from settings, and can be changed for one month. */
+  split: Split
+  /** When the start-of-month plan was made. Null until then. */
+  plannedAt: string | null
+  /** Where money left over goes when the month closes. */
+  leftoverTo: LeftoverRule
+  /* The line items, entered at the end of the month. They add up into the
+     actual bucket totals (see actualFromItems). Subscriptions and bills are always needs. */
   /** Amount per recurring item id for this month. */
   bills: Record<string, Cents>
   /** The full credit card payoff (groceries, gas, takeout...). */
   creditCard: Cents
   /** The part of the card bill that was wants. Moves from needs to wants. */
   creditCardWants: Cents
+  /** Wants paid some other way than the card, like cash or debit. */
+  otherWants: Cents
   savings: Cents
   investments: Cents
   closedAt: string | null
@@ -62,11 +79,12 @@ export function summarize(entry: MonthEntry, rule: LeftoverRule): MonthSummary {
   const cardWants = Math.min(entry.creditCardWants, entry.creditCard)
   const needs = billsTotal + entry.creditCard - cardWants
   const savedAndInvested = entry.savings + entry.investments
-  const leftover = entry.income - needs - savedAndInvested - cardWants
+  const placedWants = cardWants + entry.otherWants
+  const leftover = entry.income - needs - savedAndInvested - placedWants
 
   const spare = Math.max(leftover, 0)
   const future = savedAndInvested + (rule === 'savings' ? spare : 0)
-  const wants = cardWants + (rule === 'wants' ? spare : 0)
+  const wants = placedWants + (rule === 'wants' ? spare : 0)
 
   const pct = (c: Cents) => (entry.income > 0 ? Math.round((c / entry.income) * 100) : 0)
   return {
@@ -76,6 +94,23 @@ export function summarize(entry: MonthEntry, rule: LeftoverRule): MonthSummary {
     wants,
     leftover,
     percent: { needs: pct(needs), future: pct(future), wants: pct(wants) },
+  }
+}
+
+/**
+ * What actually happened, per bucket, added up from the line items: bills and
+ * the card are needs (minus the card's wants), savings and investments are
+ * future you, and the card's wants plus other wants are wants.
+ */
+export function actualFromItems(
+  entry: Pick<MonthEntry, 'bills' | 'creditCard' | 'creditCardWants' | 'otherWants' | 'savings' | 'investments'>,
+): Amounts {
+  const billsTotal = Object.values(entry.bills).reduce((sum, c) => sum + c, 0)
+  const cardWants = Math.min(entry.creditCardWants, entry.creditCard)
+  return {
+    needs: billsTotal + entry.creditCard - cardWants,
+    future: entry.savings + entry.investments,
+    wants: cardWants + entry.otherWants,
   }
 }
 
