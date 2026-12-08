@@ -1,4 +1,4 @@
-import { actualFromItems, DEFAULT_SPLIT, type LeftoverRule, type MonthEntry, type RecurringItem, type Split } from './budget'
+import { DEFAULT_SPLIT, type LeftoverRule, type MonthEntry, type RecurringItem, type Split } from './budget'
 
 /**
  * Everything Tally knows lives in one object in the browser's localStorage.
@@ -37,9 +37,8 @@ type Migration = (old: Record<string, unknown>) => Record<string, unknown>
 
 /** MIGRATIONS[n] upgrades data from version n to n + 1. */
 const MIGRATIONS: Record<number, Migration> = {
-  // Version 2 (checkpoint 9): each month keeps its own plan and actual totals.
-  // Saved months get the split and leftover choice from settings, and their
-  // actual totals are worked out from the line items they already have.
+  // Version 2 (checkpoint 9): each month keeps its own plan. Saved months get
+  // the split and leftover choice from settings, and an empty "other wants" line.
   1: (old) => {
     const settings = old.settings as TallyData['settings']
     const months = old.months as Record<string, MonthEntry>
@@ -49,7 +48,7 @@ const MIGRATIONS: Record<number, Migration> = {
         ...m,
         split: { ...settings.split },
         plannedAt: m.closedAt,
-        actual: actualFromItems(m),
+        otherWants: 0,
         leftoverTo: settings.leftoverRule,
       }
     }

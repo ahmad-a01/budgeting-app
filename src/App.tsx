@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { actualFromItems, type RecurringItem } from './lib/budget'
+import type { RecurringItem } from './lib/budget'
 import { needsBackupReminder } from './lib/backup'
 import { newId } from './lib/id'
 import { closedMonths } from './lib/history'
@@ -119,14 +119,7 @@ export default function App() {
             onMoveToSavings={(month, cents) =>
               update((d) => ({
                 ...d,
-                months: {
-                  ...d.months,
-                  [month]: {
-                    ...d.months[month],
-                    savings: d.months[month].savings + cents,
-                    actual: { ...d.months[month].actual, future: d.months[month].actual.future + cents },
-                  },
-                },
+                months: { ...d.months, [month]: { ...d.months[month], savings: d.months[month].savings + cents } },
               }))
             }
             backupDue={needsBackupReminder(data, today)}
@@ -223,11 +216,7 @@ export default function App() {
             if (pastMonth) return goTab('history')
             update((d) => ({
               ...d,
-              // Until the new end-of-month check arrives (checkpoint 11), the totals come from the line items.
-              months: {
-                ...d.months,
-                [entry.month]: { ...entry, actual: actualFromItems(entry), closedAt: new Date().toISOString() },
-              },
+              months: { ...d.months, [entry.month]: { ...entry, closedAt: new Date().toISOString() } },
             }))
             setClosedKey(entry.month)
             setScreen('closed')

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import type { MonthEntry } from './budget'
+import { actualFromItems, type MonthEntry } from './budget'
 import { planFields } from './fixtures.test-helpers'
 import { checkMonth, isHit, targetsFor, withLeftover } from './plan'
 import { migrate } from './storage'
@@ -40,14 +40,20 @@ const december: MonthEntry = {
   ...planFields,
   income: 500_000,
   split: { needs: 60, future: 30, wants: 10 },
-  actual: { needs: 280_000, future: 150_000, wants: 60_000 },
-  bills: {},
-  creditCard: 0,
-  creditCardWants: 0,
-  savings: 0,
-  investments: 0,
+  bills: { rent: 200_000 },
+  creditCard: 100_000,
+  creditCardWants: 20_000,
+  otherWants: 40_000,
+  savings: 100_000,
+  investments: 50_000,
   closedAt: null,
 }
+
+describe('actualFromItems', () => {
+  it('adds the line items up into bucket totals', () => {
+    expect(actualFromItems(december)).toEqual({ needs: 280_000, future: 150_000, wants: 60_000 })
+  })
+})
 
 describe('checkMonth', () => {
   it('compares each bucket with its target', () => {
@@ -69,13 +75,13 @@ describe('checkMonth', () => {
   it('never adds a shortfall to a bucket', () => {
     const short = checkMonth({ ...december, income: 450_000 })
     expect(short.leftover).toBe(-40_000)
-    expect(short.final).toEqual(december.actual)
-    expect(withLeftover(december.actual, -1, 'savings')).toEqual(december.actual)
+    expect(short.final).toEqual(actualFromItems(december))
+    expect(withLeftover(actualFromItems(december), -1, 'savings')).toEqual(actualFromItems(december))
   })
 })
 
 describe('upgrading saved data to version 2', () => {
-  it('gives saved months a plan and actual totals from their line items', () => {
+  it('gives saved months their own plan and keeps every line item', () => {
     const v1 = {
       version: 1,
       settings: { split: { needs: 50, future: 30, wants: 20 }, leftoverRule: 'savings', setupDone: true },
@@ -100,7 +106,8 @@ describe('upgrading saved data to version 2', () => {
     expect(nov.split).toEqual({ needs: 50, future: 30, wants: 20 })
     expect(nov.leftoverTo).toBe('savings')
     expect(nov.plannedAt).toBe('2026-12-01T00:00:00.000Z')
-    expect(nov.actual).toEqual({ needs: 120_000 + 9_000 + 86_000 - 14_000, future: 130_000, wants: 14_000 })
+    expect(nov.otherWants).toBe(0)
     expect(nov.creditCard).toBe(86_000)
+    expect(actualFromItems(nov)).toEqual({ needs: 120_000 + 9_000 + 86_000 - 14_000, future: 130_000, wants: 14_000 })
   })
 })

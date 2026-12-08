@@ -1,4 +1,4 @@
-import type { Amounts, Bucket, LeftoverRule, MonthEntry, Split } from './budget'
+import { actualFromItems, type Amounts, type Bucket, type LeftoverRule, type MonthEntry, type Split } from './budget'
 import type { Cents } from './money'
 
 export type { Amounts }
@@ -56,18 +56,19 @@ export interface MonthCheck {
 /** End of month: compare what actually happened with the plan. */
 export function checkMonth(entry: MonthEntry): MonthCheck {
   const targets = targetsFor(entry.income, entry.split)
+  const actuals = actualFromItems(entry)
   const buckets = BUCKETS.map((bucket): BucketCheck => {
     const target = targets[bucket]
-    const actual = entry.actual[bucket]
+    const actual = actuals[bucket]
     return { bucket, target, actual, difference: actual - target, hit: isHit(bucket, target, actual) }
   })
-  const spent = BUCKETS.reduce((sum, b) => sum + entry.actual[b], 0)
+  const spent = BUCKETS.reduce((sum, b) => sum + actuals[b], 0)
   const leftover = entry.income - spent
   return {
     buckets,
     hits: buckets.filter((b) => b.hit).length,
     leftover,
-    final: withLeftover(entry.actual, leftover, entry.leftoverTo),
+    final: withLeftover(actuals, leftover, entry.leftoverTo),
   }
 }
 
