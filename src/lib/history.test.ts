@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { planFields } from './fixtures.test-helpers'
-import { DEFAULT_SPLIT, type MonthEntry } from './budget'
-import { chartPoints, closedMonths, futureStreak, historyLine } from './history'
+import type { MonthEntry } from './budget'
+import { chartPoints, closedMonths, historyLine, targetStreak } from './history'
 
 const month = (key: string, savings: number, closed = true): MonthEntry => ({
   month: key,
@@ -27,18 +27,19 @@ describe('history', () => {
     expect(closedMonths(months).map((m) => m.month)).toEqual(['2026-11', '2026-10', '2026-09'])
   })
 
-  it('builds chart points oldest first', () => {
-    const points = chartPoints(closedMonths(months), 'wants')
+  it('builds chart points oldest first, with leftover in its bucket', () => {
+    const points = chartPoints(closedMonths(months))
     expect(points.map((p) => p.month)).toEqual(['2026-09', '2026-10', '2026-11'])
     expect(points[0]).toEqual({ month: '2026-09', needs: 50, future: 20, wants: 30 })
   })
 
-  it('counts the future-you streak from the newest month back', () => {
-    expect(futureStreak(closedMonths(months), DEFAULT_SPLIT, 'wants')).toBe(2)
-    expect(historyLine(closedMonths(months), DEFAULT_SPLIT, 'wants')).toBe('Future you has been on plan 2 months in a row.')
+  it('counts the all-targets streak from the newest month back', () => {
+    expect(targetStreak(closedMonths(months))).toBe(2)
+    expect(historyLine(closedMonths(months))).toBe("You've hit all three targets 2 months in a row.")
   })
 
-  it('has a gentle line for the first month', () => {
-    expect(historyLine([month('2026-11', 0)], DEFAULT_SPLIT, 'wants')).toBe('Your first month is in the books.')
+  it('has gentle lines for no months and the first month', () => {
+    expect(historyLine([])).toBe('No months closed yet. Each one shows up here once you close it.')
+    expect(historyLine([month('2026-11', 0)])).toBe('Your first month is in the books.')
   })
 })

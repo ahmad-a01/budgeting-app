@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { planFields } from './fixtures.test-helpers'
-import { isValidSplit, PRESETS, summarize, type MonthEntry } from './budget'
+import { actualFromItems, isValidSplit, PRESETS, type MonthEntry } from './budget'
 import { formatCents, parseCents } from './money'
 import { CURRENT_VERSION, emptyData, exportBackup, importBackup, migrate } from './storage'
 
@@ -17,32 +17,17 @@ const november: MonthEntry = {
   closedAt: null,
 }
 
-describe('summarize', () => {
-  it('moves card wants from needs to wants and gives leftover to wants', () => {
-    const s = summarize(november, 'wants')
-    expect(s.needs).toBe(216_400)
-    expect(s.future).toBe(130_000)
-    expect(s.leftover).toBe(64_600)
-    expect(s.wants).toBe(14_000 + 64_600)
-    expect(s.needs + s.future + s.wants).toBe(s.income)
-    expect(s.percent).toEqual({ needs: 51, future: 31, wants: 18 })
-  })
-
-  it('sends leftover to savings when the rule says so', () => {
-    const s = summarize(november, 'savings')
-    expect(s.future).toBe(130_000 + 64_600)
-    expect(s.wants).toBe(14_000)
-  })
-
-  it('reports a short month as negative leftover without adding it anywhere', () => {
-    const s = summarize({ ...november, income: 300_000 }, 'wants')
-    expect(s.leftover).toBe(-60_400)
-    expect(s.wants).toBe(14_000)
+describe('actualFromItems', () => {
+  it('moves card wants from needs to wants', () => {
+    expect(actualFromItems(november)).toEqual({ needs: 216_400, future: 130_000, wants: 14_000 })
   })
 
   it('never counts more card wants than the card bill', () => {
-    const s = summarize({ ...november, creditCardWants: 999_999 }, 'wants')
-    expect(s.needs).toBe(216_400 - 72_000)
+    expect(actualFromItems({ ...november, creditCardWants: 999_999 }).needs).toBe(216_400 - 72_000)
+  })
+
+  it('adds other wants to wants', () => {
+    expect(actualFromItems({ ...november, otherWants: 5_000 }).wants).toBe(19_000)
   })
 })
 

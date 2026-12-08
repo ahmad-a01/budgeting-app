@@ -63,40 +63,6 @@ export interface MonthEntry {
   closedAt: string | null
 }
 
-export interface MonthSummary {
-  income: Cents
-  needs: Cents
-  future: Cents
-  wants: Cents
-  /** Income not accounted for by any entry. Negative means the month ran short. */
-  leftover: Cents
-  /** Actual share of income per bucket, after the leftover rule is applied. */
-  percent: Split
-}
-
-export function summarize(entry: MonthEntry, rule: LeftoverRule): MonthSummary {
-  const billsTotal = Object.values(entry.bills).reduce((sum, c) => sum + c, 0)
-  const cardWants = Math.min(entry.creditCardWants, entry.creditCard)
-  const needs = billsTotal + entry.creditCard - cardWants
-  const savedAndInvested = entry.savings + entry.investments
-  const placedWants = cardWants + entry.otherWants
-  const leftover = entry.income - needs - savedAndInvested - placedWants
-
-  const spare = Math.max(leftover, 0)
-  const future = savedAndInvested + (rule === 'savings' ? spare : 0)
-  const wants = placedWants + (rule === 'wants' ? spare : 0)
-
-  const pct = (c: Cents) => (entry.income > 0 ? Math.round((c / entry.income) * 100) : 0)
-  return {
-    income: entry.income,
-    needs,
-    future,
-    wants,
-    leftover,
-    percent: { needs: pct(needs), future: pct(future), wants: pct(wants) },
-  }
-}
-
 /**
  * What actually happened, per bucket, added up from the line items: bills and
  * the card are needs (minus the card's wants), savings and investments are

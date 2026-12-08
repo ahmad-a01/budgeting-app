@@ -68,7 +68,7 @@ export function Settings({ data, today, onEditSplit, onEditBills, onBackedUp, on
       <Card className="flex flex-col px-[18px]">
         <Row
           title="Your usual split"
-          detail={`${split.needs}/${split.future}/${split.wants} · leftover goes to ${leftoverRule === 'wants' ? 'you' : 'savings'}`}
+          detail={`${split.needs}/${split.future}/${split.wants} · leftover usually to ${leftoverRule === 'wants' ? 'you' : 'savings'}`}
           onClick={onEditSplit}
         >
           <SplitBar split={split} height={8} className="w-32" />
