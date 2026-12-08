@@ -22,6 +22,7 @@ These docs explain what was built at each checkpoint, why it was built that way,
 | 8 | Polish | [08-polish.md](build-log/08-polish.md) | Merged |
 | 9 | Plan and actual, in the data | [09-plan-data.md](build-log/09-plan-data.md) | Merged |
 | 10 | Plan your month | [10-plan-screens.md](build-log/10-plan-screens.md) | Merged |
+| 11 | Check and close the month | [11-month-end-check.md](build-log/11-month-end-check.md) | Merged |
 
 ## A map of the code
 

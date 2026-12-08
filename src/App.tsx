@@ -259,8 +259,7 @@ export default function App() {
         <Review
           entry={entry}
           recurring={data.recurring}
-          plan={data.settings.split}
-          leftoverRule={data.settings.leftoverRule}
+          onChange={(next) => update((d) => ({ ...d, months: { ...d.months, [next.month]: next } }))}
           onEdit={(step) => {
             setCheckInStart(step)
             setFromReview(true)
@@ -277,7 +276,7 @@ export default function App() {
             if (pastMonth) return goTab('history')
             update((d) => ({
               ...d,
-              months: { ...d.months, [entry.month]: { ...entry, closedAt: new Date().toISOString() } },
+              months: { ...d.months, [entry.month]: { ...(d.months[entry.month] ?? entry), closedAt: new Date().toISOString() } },
             }))
             setClosedKey(entry.month)
             setScreen('closed')
@@ -291,8 +290,6 @@ export default function App() {
       return (
         <Closed
           entry={entry}
-          plan={data.settings.split}
-          leftoverRule={data.settings.leftoverRule}
           onDone={() => setScreen('home')}
         />
       )

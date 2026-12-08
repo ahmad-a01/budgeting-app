@@ -1,16 +1,17 @@
-import { SplitBar } from '../components/SplitBar'
 import { Card, PrimaryButton, Screen, StepHeader, TextButton } from '../components/ui'
-import { summarize, type LeftoverRule, type MonthEntry, type RecurringItem, type Split } from '../lib/budget'
+import { type Bucket, type LeftoverRule, type MonthEntry, type RecurringItem } from '../lib/budget'
+import { BUCKET_INFO } from '../lib/buckets'
+import { bucketStatus } from '../lib/closing'
 import { formatCents } from '../lib/money'
 import { monthName } from '../lib/month'
+import { checkMonth, type BucketCheck } from '../lib/plan'
 
 export type CheckInStep = 'income' | 'bills' | 'card' | 'savings'
 
 interface Props {
   entry: MonthEntry
   recurring: RecurringItem[]
-  plan: Split
-  leftoverRule: LeftoverRule
+  onChange: (entry: MonthEntry) => void
   onEdit: (step: CheckInStep) => void
   onBack: () => void
   onClose: () => void
@@ -20,72 +21,75 @@ interface Props {
 
 function Line({ name, amount }: { name: string; amount: number }) {
   return (
-    <div className="tabular flex justify-between pr-8 pl-5 text-sm leading-[26px] text-ink-soft">
+    <div className="tabular flex justify-between pr-1 pl-5 text-sm leading-[26px] text-ink-soft">
       <span>{name}</span>
       <span>{formatCents(amount)}</span>
     </div>
   )
 }
 
-function Head({
-  color,
-  name,
-  total,
-  pct,
-  plan,
-  onEdit,
-}: {
-  color: string
-  name: string
-  total: number
-  pct: number
-  plan: number
-  onEdit: () => void
-}) {
+/** A small check or dash: hit or missed, said in words for screen readers too. */
+function Mark({ hit }: { hit: boolean }) {
   return (
-    <div className="flex items-center gap-2 pt-3 pb-1">
-      <span className={`size-2.5 rounded-sm ${color}`} />
-      <b className="flex-1">{name}</b>
-      <span className="text-[13px] text-ink-soft">
-        {pct}% · plan {plan}%
-      </span>
-      <b className="tabular min-w-14 text-right font-serif text-[17px]">{formatCents(total)}</b>
-      <button type="button" aria-label={`Edit ${name}`} onClick={onEdit} className="-mr-2 flex size-11 items-center justify-center text-ink-soft">
-        <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
-          <path d="M4 20h4L19 9l-4-4L4 16z" />
-        </svg>
-      </button>
+    <span
+      className={`flex size-5 shrink-0 items-center justify-center rounded-full text-[12px] font-bold ${hit ? 'bg-future text-card' : 'border border-ink-soft text-ink-soft'}`}
+    >
+      <span aria-hidden="true">{hit ? '✓' : '–'}</span>
+      <span className="sr-only">{hit ? 'Target hit' : 'Target missed'}</span>
+    </span>
+  )
+}
+
+function Head({ check, onEdit }: { check: BucketCheck; onEdit: () => void }) {
+  const info = BUCKET_INFO.find((b) => b.key === check.bucket)!
+  return (
+    <div className="flex flex-col gap-0.5 pt-3 pb-1">
+      <div className="flex items-center gap-2">
+        <span className={`size-2.5 rounded-sm ${info.color}`} />
+        <b className="flex-1">{info.name}</b>
+        <b className="tabular font-serif text-[19px]">{formatCents(check.actual)}</b>
+        <button type="button" aria-label={`Edit ${info.name}`} onClick={onEdit} className="-mr-2 flex size-11 items-center justify-center text-ink-soft">
+          <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+            <path d="M4 20h4L19 9l-4-4L4 16z" />
+          </svg>
+        </button>
+      </div>
+      <div className="-mt-2 flex items-center gap-2 pl-[18px] text-[13px]">
+        <Mark hit={check.hit} />
+        <span>
+          {bucketStatus(check)} <span className="text-ink-soft">· target {formatCents(check.target)}</span>
+        </span>
+      </div>
     </div>
   )
 }
 
-export function Review({ entry, recurring, plan, leftoverRule, onEdit, onBack, onClose, alreadyClosed = false }: Props) {
-  const s = summarize(entry, leftoverRule)
+export function Review({ entry, recurring, onChange, onEdit, onBack, onClose, alreadyClosed = false }: Props) {
+  const check = checkMonth(entry)
   const month = monthName(entry.month)
   const cardWants = Math.min(entry.creditCardWants, entry.creditCard)
   const subs = recurring.filter((r) => r.kind === 'subscription')
   const subsTotal = subs.reduce((sum, r) => sum + (entry.bills[r.id] ?? 0), 0)
-  const leftoverLabel = leftoverRule === 'wants' ? 'Left over, yours to spend' : 'Left over, to savings'
+  const by = (b: Bucket) => check.buckets.find((c) => c.bucket === b)!
 
   return (
     <Screen>
-      <StepHeader title={alreadyClosed ? 'Closed month' : `${month} check-in`} step={4} total={4} onBack={onBack} />
-      <h1 className="font-serif text-[28px] leading-[1.15] font-medium">{alreadyClosed ? monthName(entry.month, true) : `${month} at a glance`}</h1>
-      <div className="flex flex-col gap-2">
-        <SplitBar split={s.percent} height={14} />
-        <div className="flex justify-between text-sm">
-          <span>Income</span>
-          <span className="flex items-center gap-1">
-            <b className="tabular">{formatCents(entry.income)}</b>
-            <TextButton aria-label="Edit income" className="px-2" onClick={() => onEdit('income')}>
-              Edit
-            </TextButton>
-          </span>
-        </div>
+      <StepHeader title={alreadyClosed ? 'Closed month' : `Close ${month}`} step={4} total={4} onBack={onBack} />
+      <div className="flex flex-col gap-1">
+        <h1 className="font-serif text-[28px] leading-[1.15] font-medium">
+          {alreadyClosed ? monthName(entry.month, true) : `How ${month} went`}
+        </h1>
+        <p className="text-ink-soft">
+          {check.hits === 3 ? 'All three targets hit.' : `${check.hits} of 3 targets hit.`} Income{' '}
+          <b className="tabular text-ink">{formatCents(entry.income)}</b>
+          <TextButton aria-label="Edit income" className="px-2" onClick={() => onEdit('income')}>
+            Edit
+          </TextButton>
+        </p>
       </div>
 
       <Card className="flex flex-col px-[18px] pt-1 pb-3">
-        <Head color="bg-needs" name="Needs" total={s.needs} pct={s.percent.needs} plan={plan.needs} onEdit={() => onEdit('bills')} />
+        <Head check={by('needs')} onEdit={() => onEdit('bills')} />
         {recurring
           .filter((r) => r.kind === 'bill')
           .map((r) => (
@@ -95,20 +99,47 @@ export function Review({ entry, recurring, plan, leftoverRule, onEdit, onBack, o
         <Line name="Credit card, needs part" amount={entry.creditCard - cardWants} />
 
         <div className="mt-1.5 h-px bg-line" />
-        <Head color="bg-future" name="Future you" total={s.future} pct={s.percent.future} plan={plan.future} onEdit={() => onEdit('savings')} />
+        <Head check={by('future')} onEdit={() => onEdit('savings')} />
         <Line name="Savings" amount={entry.savings} />
         <Line name="Stocks and investments" amount={entry.investments} />
-        {leftoverRule === 'savings' && s.leftover > 0 && <Line name={leftoverLabel} amount={s.leftover} />}
 
         <div className="mt-1.5 h-px bg-line" />
-        <Head color="bg-wants" name="Wants" total={s.wants} pct={s.percent.wants} plan={plan.wants} onEdit={() => onEdit('card')} />
+        <Head check={by('wants')} onEdit={() => onEdit('card')} />
         <Line name="Credit card, fun part" amount={cardWants} />
-        {leftoverRule === 'wants' && s.leftover > 0 && <Line name={leftoverLabel} amount={s.leftover} />}
+        <Line name="Other wants" amount={entry.otherWants} />
       </Card>
 
-      {s.leftover < 0 && (
+      {check.leftover > 0 && (
+        <Card className="flex flex-col gap-3 p-[18px]">
+          <span className="leading-snug">
+            <b className="tabular">{formatCents(check.leftover)} left over.</b> Where should it go?
+          </span>
+          <div className="flex gap-1 rounded-[14px] bg-line p-1" role="group" aria-label="Leftover goes to">
+            {(
+              [
+                ['savings', 'Savings'],
+                ['wants', 'Me (wants)'],
+              ] as [LeftoverRule, string][]
+            ).map(([rule, label]) => (
+              <button
+                key={rule}
+                type="button"
+                aria-pressed={entry.leftoverTo === rule}
+                onClick={() => onChange({ ...entry, leftoverTo: rule })}
+                className={`h-10 flex-1 rounded-[10px] text-[15px] ${
+                  entry.leftoverTo === rule ? 'bg-card font-semibold text-ink shadow-sm' : 'font-medium text-ink'
+                }`}
+              >
+                {label}
+              </button>
+            ))}
+          </div>
+        </Card>
+      )}
+
+      {check.leftover < 0 && (
         <p className="leading-normal">
-          These add up to <b>{formatCents(-s.leftover)} more</b> than your income. If that's right, close the month as it is. Tally records it honestly.
+          These add up to <b>{formatCents(-check.leftover)} more</b> than your income. If that's right, close the month as it is. Tally records it honestly.
         </p>
       )}
 

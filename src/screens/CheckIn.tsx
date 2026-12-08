@@ -2,9 +2,11 @@ import { useEffect, useRef, useState } from 'react'
 import { AmountInput } from '../components/AmountInput'
 import { SplitBar } from '../components/SplitBar'
 import { Card, PrimaryButton, Screen, StepHeader, TextButton } from '../components/ui'
-import { summarize, type MonthEntry, type RecurringItem } from '../lib/budget'
+import { actualFromItems, type MonthEntry, type RecurringItem } from '../lib/budget'
+import { BUCKET_INFO } from '../lib/buckets'
 import { formatCents, percentOf } from '../lib/money'
 import { monthName } from '../lib/month'
+import { targetsFor } from '../lib/plan'
 
 import type { CheckInStep } from './Review'
 
@@ -25,34 +27,35 @@ interface Props {
   fromReview?: boolean
 }
 
-/** The split bar across the top: what's been placed so far, and what's left to place. */
+/**
+ * Across the top: each bucket so far against its target, so you can see the
+ * plan being checked as you type.
+ */
 function Meter({ entry }: { entry: MonthEntry }) {
-  const s = summarize(entry, 'wants')
-  const placedWants = s.wants - Math.max(s.leftover, 0)
-  const split = {
-    needs: percentOf(s.needs, entry.income),
-    future: percentOf(s.future, entry.income),
-    wants: percentOf(placedWants, entry.income),
-  }
+  const targets = targetsFor(entry.income, entry.split)
+  const actual = actualFromItems(entry)
   return (
-    <div className="flex flex-col gap-2">
-      <SplitBar split={split} height={8} label={`Placed so far: needs ${split.needs}%, future you ${split.future}%, wants ${split.wants}%`} />
-      <div className="flex justify-between text-[13px] text-ink-soft">
-        <span>
-          Needs {split.needs}% · Future {split.future}% · Wants {split.wants}%
-        </span>
-        <span className="tabular">
-          {s.leftover < 0 ? (
-            <>
-              <b className="text-ink">{formatCents(-s.leftover)}</b> over
-            </>
-          ) : (
-            <>
-              <b className="text-ink">{formatCents(s.leftover)}</b> to place
-            </>
-          )}
-        </span>
-      </div>
+    <div className="flex gap-3">
+      {BUCKET_INFO.map((b) => {
+        const target = targets[b.key]
+        const done = target > 0 ? Math.min(actual[b.key] / target, 1) : 0
+        return (
+          <div key={b.key} className="flex flex-1 flex-col gap-1">
+            <div
+              role="img"
+              aria-label={`${b.name}: ${formatCents(actual[b.key])} of ${formatCents(target)}`}
+              className="h-1.5 overflow-hidden rounded-full bg-line"
+            >
+              <div className={`h-full rounded-full ${b.color} transition-[width] duration-300`} style={{ width: `${done * 100}%` }} />
+            </div>
+            <span className="tabular text-[12px] leading-tight text-ink-soft">
+              {b.name}
+              <br />
+              <b className="text-ink">{formatCents(actual[b.key])}</b> / {formatCents(target)}
+            </span>
+          </div>
+        )
+      })}
     </div>
   )
 }
@@ -80,7 +83,7 @@ export function CheckIn({ entry, recurring, last, onChange, onExit, onFinish, st
 
   return (
     <Screen>
-      <StepHeader title={`${month} check-in`} step={index + 1} total={STEPS.length} onBack={back} />
+      <StepHeader title={`Close ${month}`} step={index + 1} total={STEPS.length} onBack={back} />
       <Meter entry={entry} />
 
       <div key={step} ref={stepRef} className="screen-in flex flex-col gap-5">
@@ -92,7 +95,13 @@ export function CheckIn({ entry, recurring, last, onChange, onExit, onFinish, st
               label="Take-home pay"
               value={entry.income}
               onChange={(income) => set({ income })}
-              hint={last ? `After tax. Last month was ${formatCents(last.income)}.` : 'After tax, including any side income.'}
+              hint={
+                entry.plannedAt
+                  ? `After tax. If it's different from your plan, your targets update to match.`
+                  : last
+                    ? `After tax. Last month was ${formatCents(last.income)}.`
+                    : 'After tax, including any side income.'
+              }
             />
           </>
         )}
@@ -167,6 +176,20 @@ export function CheckIn({ entry, recurring, last, onChange, onExit, onFinish, st
                   </div>
                 </div>
               )}
+            </Card>
+            <Card className="flex flex-col gap-3 p-[18px]">
+              <span className="leading-snug">
+                <b>Any fun paid another way?</b>
+                <br />
+                <span className="text-sm text-ink-soft">Cash, debit or payment apps: concerts, shopping, a night out. These count as wants.</span>
+              </span>
+              <AmountInput
+                key="other-wants"
+                size="small"
+                label="Other wants"
+                value={entry.otherWants}
+                onChange={(otherWants) => set({ otherWants })}
+              />
             </Card>
           </>
         )}
