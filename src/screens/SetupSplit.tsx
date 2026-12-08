@@ -131,6 +131,7 @@ export function SetupSplit({ split, leftoverRule, onChange, onBack, onNext, from
               </button>
             ))}
           </div>
+          <span className="text-sm text-ink-soft">You can still choose each month when you close it.</span>
         </fieldset>
       )}
 
