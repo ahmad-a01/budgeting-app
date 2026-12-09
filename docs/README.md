@@ -25,6 +25,7 @@ These docs explain what was built at each checkpoint, why it was built that way,
 | 11 | Check and close the month | [11-month-end-check.md](build-log/11-month-end-check.md) | Merged |
 | 12 | Plan vs actual everywhere | [12-plan-vs-actual.md](build-log/12-plan-vs-actual.md) | Merged |
 | 13 | A simpler welcome | [13-welcome-flow.md](build-log/13-welcome-flow.md) | Merged |
+| 14 | Help me choose | [14-help-me-choose.md](build-log/14-help-me-choose.md) | Merged |
 
 ## A map of the code
 
