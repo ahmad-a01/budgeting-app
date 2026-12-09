@@ -11,6 +11,7 @@ import { Closed } from './screens/Closed'
 import { Dashboard } from './screens/Dashboard'
 import { History } from './screens/History'
 import { Home } from './screens/Home'
+import { Intro } from './screens/Intro'
 import { PlanMonth } from './screens/PlanMonth'
 import { Review, type CheckInStep } from './screens/Review'
 import { Settings } from './screens/Settings'
@@ -19,7 +20,7 @@ import { Welcome } from './screens/Welcome'
 import { useTally } from './state/useTally'
 import type { Tab } from './components/Tabs'
 
-type ScreenName = 'welcome' | 'split' | 'plan' | 'monthSplit' | 'bills' | 'home' | 'history' | 'settings' | 'checkin' | 'review' | 'closed'
+type ScreenName = 'welcome' | 'intro' | 'split' | 'plan' | 'monthSplit' | 'bills' | 'home' | 'history' | 'settings' | 'checkin' | 'review' | 'closed'
 
 const starterBills = (): RecurringItem[] => [
   { id: newId(), name: 'Rent', kind: 'bill', amount: 0, varies: false },
@@ -80,23 +81,41 @@ export default function App() {
         <Welcome
           onStart={() => {
             if (data.recurring.length === 0) update((d) => ({ ...d, recurring: starterBills() }))
-            setScreen('split')
+            setScreen('intro')
           }}
           onRestore={(restored) => {
             replace(restored)
-            setScreen(restored.settings.setupDone ? 'home' : 'split')
+            setScreen(restored.settings.setupDone ? 'home' : 'intro')
           }}
         />
       )
+    case 'intro':
+      return <Intro onBack={() => setScreen('welcome')} onBegin={() => openPlan(true)} />
     case 'split':
       return (
         <SetupSplit
           split={data.settings.split}
           leftoverRule={data.settings.leftoverRule}
-          onChange={(split, leftoverRule) => update((d) => ({ ...d, settings: { ...d.settings, split, leftoverRule } }))}
+          income={fromSettings ? undefined : current?.income}
+          onChange={(split, leftoverRule) =>
+            update((d) => {
+              const settings = { ...d.settings, split, leftoverRule }
+              const month = d.months[currentKey]
+              // During first-time setup, this month follows the split being chosen.
+              if (fromSettings || !month || month.plannedAt) return { ...d, settings }
+              return { ...d, settings, months: { ...d.months, [currentKey]: { ...month, split, leftoverTo: leftoverRule } } }
+            })
+          }
           fromSettings={fromSettings}
-          onBack={() => setScreen(fromSettings ? 'settings' : data.settings.setupDone ? 'home' : 'welcome')}
-          onNext={() => (fromSettings ? setScreen('settings') : openPlan(true))}
+          onBack={() => (fromSettings ? setScreen('settings') : openPlan(true))}
+          onNext={() => {
+            if (fromSettings) return setScreen('settings')
+            update((d) => ({
+              ...d,
+              months: { ...d.months, [currentKey]: { ...d.months[currentKey], plannedAt: new Date().toISOString() } },
+            }))
+            setScreen('bills')
+          }}
         />
       )
     case 'plan': {
@@ -108,8 +127,9 @@ export default function App() {
           onChange={(next) => update((d) => ({ ...d, months: { ...d.months, [next.month]: next } }))}
           onChangeSplit={() => setScreen('monthSplit')}
           onboarding={onboarding}
-          onBack={() => setScreen(onboarding ? 'split' : 'home')}
+          onBack={() => setScreen(onboarding ? 'intro' : 'home')}
           onDone={() => {
+            if (onboarding) return setScreen('split')
             update((d) => ({
               ...d,
               months: {
@@ -117,7 +137,7 @@ export default function App() {
                 [currentKey]: { ...d.months[currentKey], plannedAt: d.months[currentKey].plannedAt ?? new Date().toISOString() },
               },
             }))
-            setScreen(onboarding ? 'bills' : 'home')
+            setScreen('home')
           }}
         />
       )
@@ -141,7 +161,7 @@ export default function App() {
           items={data.recurring}
           onChange={(recurring) => update((d) => ({ ...d, recurring }))}
           fromSettings={fromSettings}
-          onBack={() => (fromSettings ? setScreen('settings') : openPlan(true))}
+          onBack={() => setScreen(fromSettings ? 'settings' : 'split')}
           onDone={() => {
             update((d) => ({ ...d, settings: { ...d.settings, setupDone: true } }))
             setScreen(fromSettings ? 'settings' : 'home')

@@ -4,12 +4,6 @@ import { PrimaryButton, Screen, TextButton } from '../components/ui'
 import { DEFAULT_SPLIT } from '../lib/budget'
 import { importBackup, type TallyData } from '../lib/storage'
 
-const promises = [
-  { title: 'Plan once, check once', body: 'Set your targets when the month starts. See how you did when it ends.' },
-  { title: 'Private by design', body: 'No bank login, no account. It stays on this phone.' },
-  { title: 'No judgement', body: 'Plain words, no red alarms. Just what happened.' },
-]
-
 export function Welcome({ onStart, onRestore }: { onStart: () => void; onRestore: (data: TallyData) => void }) {
   const fileInput = useRef<HTMLInputElement>(null)
   const [error, setError] = useState<string | null>(null)
@@ -29,20 +23,8 @@ export function Welcome({ onStart, onRestore }: { onStart: () => void; onRestore
         <span className="font-serif text-2xl font-semibold">Tally</span>
       </header>
 
-      <section className="flex flex-1 flex-col justify-center gap-7">
-        <h1 className="font-serif text-[40px] leading-[1.15] font-medium">Know where every dollar should go.</h1>
-        <p className="text-[17px] leading-normal text-ink-soft">
-          Tell Tally what you'll take home. It splits it into needs, future you and wants, so you know exactly what to spend and save.
-        </p>
-        <ul className="flex flex-col gap-4">
-          {promises.map((p) => (
-            <li key={p.title} className="leading-snug">
-              <b>{p.title}</b>
-              <br />
-              <span className="text-ink-soft">{p.body}</span>
-            </li>
-          ))}
-        </ul>
+      <section className="flex flex-1 flex-col justify-center">
+        <h1 className="font-serif text-[44px] leading-[1.1] font-medium">Know where every dollar should go.</h1>
       </section>
 
       <div className="flex flex-col items-center gap-2">

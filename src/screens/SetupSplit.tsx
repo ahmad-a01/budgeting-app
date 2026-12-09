@@ -1,6 +1,8 @@
 import { SplitBar } from '../components/SplitBar'
 import { Card, Eyebrow, PrimaryButton, Screen, StepHeader } from '../components/ui'
 import { PRESETS, type LeftoverRule, type Split } from '../lib/budget'
+import { formatCents } from '../lib/money'
+import { targetsFor } from '../lib/plan'
 
 interface Props {
   split: Split
@@ -12,6 +14,8 @@ interface Props {
   fromSettings?: boolean
   /** Set to a month name ("December") to change the split for that month only. */
   forMonth?: string
+  /** When known, each bucket also shows its dollar amount. */
+  income?: number
 }
 
 const buckets = [
@@ -20,7 +24,8 @@ const buckets = [
   { key: 'wants', name: 'Wants', hint: 'fun, treats', color: 'bg-wants' },
 ] as const
 
-export function SetupSplit({ split, leftoverRule, onChange, onBack, onNext, fromSettings = false, forMonth }: Props) {
+export function SetupSplit({ split, leftoverRule, onChange, onBack, onNext, fromSettings = false, forMonth, income }: Props) {
+  const amounts = income ? targetsFor(income, split) : undefined
   // The two handles sit at the end of needs and at the end of needs + future.
   const first = split.needs
   const second = split.needs + split.future
@@ -37,7 +42,7 @@ export function SetupSplit({ split, leftoverRule, onChange, onBack, onNext, from
     <Screen>
       <StepHeader
         title={forMonth ? `Plan ${forMonth}` : fromSettings ? 'Settings' : 'Setup'}
-        step={1}
+        step={forMonth || fromSettings ? 1 : 2}
         total={forMonth || fromSettings ? 1 : 3}
         onBack={onBack}
       />
@@ -85,7 +90,15 @@ export function SetupSplit({ split, leftoverRule, onChange, onBack, onNext, from
             <span className="flex-1">
               <b>{b.name}</b> <span className="text-ink-soft">{b.hint}</span>
             </span>
-            <b className="tabular font-serif text-xl font-medium">{split[b.key]}%</b>
+            <span className="tabular text-right leading-tight">
+              <b className="font-serif text-xl font-medium">{split[b.key]}%</b>
+              {amounts && (
+                <>
+                  <br />
+                  <span className="text-sm text-ink-soft">{formatCents(amounts[b.key])}</span>
+                </>
+              )}
+            </span>
           </div>
         ))}
       </div>
