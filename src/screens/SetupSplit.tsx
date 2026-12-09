@@ -16,6 +16,8 @@ interface Props {
   forMonth?: string
   /** When known, each bucket also shows its dollar amount. */
   income?: number
+  /** Opens "Help me choose". Only offered when income is known. */
+  onSuggest?: () => void
 }
 
 const buckets = [
@@ -24,7 +26,7 @@ const buckets = [
   { key: 'wants', name: 'Wants', hint: 'fun, treats', color: 'bg-wants' },
 ] as const
 
-export function SetupSplit({ split, leftoverRule, onChange, onBack, onNext, fromSettings = false, forMonth, income }: Props) {
+export function SetupSplit({ split, leftoverRule, onChange, onBack, onNext, fromSettings = false, forMonth, income, onSuggest }: Props) {
   const amounts = income ? targetsFor(income, split) : undefined
   // The two handles sit at the end of needs and at the end of needs + future.
   const first = split.needs
@@ -118,6 +120,23 @@ export function SetupSplit({ split, leftoverRule, onChange, onBack, onNext, from
           </button>
         ))}
       </div>
+
+      {onSuggest && (
+        <button
+          type="button"
+          onClick={onSuggest}
+          className="flex items-center gap-3 rounded-[var(--radius-card)] border border-dashed border-ink-soft px-[18px] py-3.5 text-left"
+        >
+          <span className="flex-1 leading-snug">
+            <b>Not sure? Help me choose</b>
+            <br />
+            <span className="text-sm text-ink-soft">Add up rent, bills and your card, and Tally suggests a split.</span>
+          </span>
+          <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" className="text-ink-soft">
+            <path d="M9 5l7 7-7 7" />
+          </svg>
+        </button>
+      )}
 
       {!forMonth && (
         <fieldset className="flex flex-col gap-2">

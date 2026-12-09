@@ -28,6 +28,7 @@ Pushing to `main` builds, tests and deploys to GitHub Pages (`.github/workflows/
 | `src/lib/money.ts` | Money is always whole cents. Parsing and USD formatting. |
 | `src/lib/budget.ts` | Types for a month and how line items add up into bucket totals. |
 | `src/lib/plan.ts` | The loop's math: dollar targets from income and split, hit or missed, leftover. |
+| `src/lib/suggest.ts` | "Help me choose": suggests a split from what needs cost. |
 | `src/lib/storage.ts` | Saved data with a version number, migrations, backup export and import. |
 | `src/components/SplitBar.tsx` | The signature split bar. |
 

@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import type { RecurringItem } from './lib/budget'
+import type { LeftoverRule, MonthEntry, RecurringItem, Split } from './lib/budget'
 import { needsBackupReminder } from './lib/backup'
 import { newId } from './lib/id'
 import { closedMonths } from './lib/history'
@@ -16,17 +16,51 @@ import { PlanMonth } from './screens/PlanMonth'
 import { Review, type CheckInStep } from './screens/Review'
 import { Settings } from './screens/Settings'
 import { SetupSplit } from './screens/SetupSplit'
+import { SuggestSplit, type NeedsAmounts } from './screens/SuggestSplit'
 import { Welcome } from './screens/Welcome'
 import { useTally } from './state/useTally'
 import type { Tab } from './components/Tabs'
 
-type ScreenName = 'welcome' | 'intro' | 'split' | 'plan' | 'monthSplit' | 'bills' | 'home' | 'history' | 'settings' | 'checkin' | 'review' | 'closed'
+type ScreenName = 'welcome' | 'intro' | 'suggest' | 'split' | 'plan' | 'monthSplit' | 'bills' | 'home' | 'history' | 'settings' | 'checkin' | 'review' | 'closed'
 
 const starterBills = (): RecurringItem[] => [
   { id: newId(), name: 'Rent', kind: 'bill', amount: 0, varies: false },
   { id: newId(), name: 'Electricity', kind: 'bill', amount: 0, varies: true },
   { id: newId(), name: 'Internet', kind: 'bill', amount: 0, varies: false },
 ]
+
+const NAMED_NEEDS = ['rent', 'electricity', 'internet'] as const
+
+/** Starting amounts for "Help me choose", from bills already set up and last month's card. */
+function needsFromBills(recurring: RecurringItem[], last?: MonthEntry): NeedsAmounts {
+  const find = (name: string) => recurring.find((r) => r.name.trim().toLowerCase() === name)
+  const other = recurring.filter((r) => !NAMED_NEEDS.some((n) => find(n) === r)).reduce((sum, r) => sum + r.amount, 0)
+  return {
+    rent: find('rent')?.amount ?? 0,
+    electricity: find('electricity')?.amount ?? 0,
+    internet: find('internet')?.amount ?? 0,
+    other,
+    card: last ? last.creditCard - Math.min(last.creditCardWants, last.creditCard) : 0,
+  }
+}
+
+/**
+ * Save what was typed in "Help me choose" as bills, so closing the month is
+ * pre-filled: rent, electricity and internet update (or are added), and other
+ * needs become one "Other needs" bill if no other bills exist yet.
+ */
+function billsFromNeeds(recurring: RecurringItem[], needs: NeedsAmounts): RecurringItem[] {
+  let items = [...recurring]
+  const labels = { rent: 'Rent', electricity: 'Electricity', internet: 'Internet' }
+  for (const key of NAMED_NEEDS) {
+    const i = items.findIndex((r) => r.name.trim().toLowerCase() === key)
+    if (i >= 0) items[i] = { ...items[i], amount: needs[key] }
+    else if (needs[key] > 0) items.push({ id: newId(), name: labels[key], kind: 'bill', amount: needs[key], varies: key === 'electricity' })
+  }
+  const hasOthers = items.some((r) => !NAMED_NEEDS.includes(r.name.trim().toLowerCase() as (typeof NAMED_NEEDS)[number]))
+  if (!hasOthers && needs.other > 0) items = [...items, { id: newId(), name: 'Other needs', kind: 'bill', amount: needs.other, varies: true }]
+  return items
+}
 
 export default function App() {
   const { data, update, replace } = useTally()
@@ -43,6 +77,8 @@ export default function App() {
   const [fromSettings, setFromSettings] = useState(false)
   /** True while the plan screen is part of first-time setup. */
   const [onboarding, setOnboarding] = useState(false)
+  /** Which split screen "Help me choose" was opened from, to return to it. */
+  const [suggestFor, setSuggestFor] = useState<'split' | 'monthSplit'>('split')
 
   useEffect(() => {
     void requestPersistence()
@@ -57,6 +93,23 @@ export default function App() {
   const closed = closedMonths(data.months)
   const currentKey = monthKey(today)
   const current = data.months[currentKey]
+
+  /** Change the usual split. During first-time setup, this month follows it. */
+  const setUsualSplit = (split: Split, leftoverRule: LeftoverRule) =>
+    update((d) => {
+      const settings = { ...d.settings, split, leftoverRule }
+      const month = d.months[currentKey]
+      if (fromSettings || !month || month.plannedAt) return { ...d, settings }
+      return { ...d, settings, months: { ...d.months, [currentKey]: { ...month, split, leftoverTo: leftoverRule } } }
+    })
+  const setMonthSplit = (split: Split) =>
+    update((d) => ({ ...d, months: { ...d.months, [currentKey]: { ...d.months[currentKey], split } } }))
+  /** Income to base a suggestion on: this month's, or the last closed month's. */
+  const knownIncome = current?.income || lastClosedBefore(data, currentKey)?.income || 0
+  const openSuggest = (from: 'split' | 'monthSplit') => {
+    setSuggestFor(from)
+    setScreen('suggest')
+  }
 
   /** Open the start-of-month plan for this month, creating the month if needed. */
   const openPlan = (asOnboarding = false) => {
@@ -97,15 +150,8 @@ export default function App() {
           split={data.settings.split}
           leftoverRule={data.settings.leftoverRule}
           income={fromSettings ? undefined : current?.income}
-          onChange={(split, leftoverRule) =>
-            update((d) => {
-              const settings = { ...d.settings, split, leftoverRule }
-              const month = d.months[currentKey]
-              // During first-time setup, this month follows the split being chosen.
-              if (fromSettings || !month || month.plannedAt) return { ...d, settings }
-              return { ...d, settings, months: { ...d.months, [currentKey]: { ...month, split, leftoverTo: leftoverRule } } }
-            })
-          }
+          onChange={setUsualSplit}
+          onSuggest={knownIncome > 0 ? () => openSuggest('split') : undefined}
           fromSettings={fromSettings}
           onBack={() => (fromSettings ? setScreen('settings') : openPlan(true))}
           onNext={() => {
@@ -149,9 +195,27 @@ export default function App() {
           split={current.split}
           leftoverRule={current.leftoverTo}
           forMonth={monthName(currentKey)}
-          onChange={(split) => update((d) => ({ ...d, months: { ...d.months, [currentKey]: { ...d.months[currentKey], split } } }))}
+          onChange={setMonthSplit}
+          onSuggest={current.income > 0 ? () => openSuggest('monthSplit') : undefined}
           onBack={() => setScreen('plan')}
           onNext={() => setScreen('plan')}
+        />
+      )
+    }
+    case 'suggest': {
+      const income = suggestFor === 'monthSplit' || !fromSettings ? (current?.income ?? 0) : knownIncome
+      return (
+        <SuggestSplit
+          income={income}
+          initial={needsFromBills(data.recurring, lastClosedBefore(data, currentKey))}
+          title={suggestFor === 'monthSplit' ? `Plan ${monthName(currentKey)}` : fromSettings ? 'Settings' : 'Setup'}
+          onBack={() => setScreen(suggestFor)}
+          onUse={(split, needs) => {
+            if (suggestFor === 'monthSplit') setMonthSplit(split)
+            else setUsualSplit(split, data.settings.leftoverRule)
+            update((d) => ({ ...d, recurring: billsFromNeeds(d.recurring, needs) }))
+            setScreen(suggestFor)
+          }}
         />
       )
     }
