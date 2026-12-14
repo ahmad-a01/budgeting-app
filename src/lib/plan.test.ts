@@ -26,7 +26,7 @@ describe('targetsFor', () => {
 })
 
 describe('isHit', () => {
-  it('treats needs and wants as limits and future you as a goal', () => {
+  it('treats needs and wants as limits and savings as a goal', () => {
     expect(isHit('needs', 300_000, 300_000)).toBe(true)
     expect(isHit('needs', 300_000, 300_001)).toBe(false)
     expect(isHit('wants', 50_000, 20_000)).toBe(true)

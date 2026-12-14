@@ -30,7 +30,7 @@ export interface RecurringItem {
   varies: boolean
 }
 
-/** One amount per bucket: needs, future you (savings and investing), wants. */
+/** One amount per bucket: needs, savings (saving and investing), wants. */
 export type Amounts = Record<Bucket, Cents>
 
 /**
@@ -66,7 +66,7 @@ export interface MonthEntry {
 /**
  * What actually happened, per bucket, added up from the line items: bills and
  * the card are needs (minus the card's wants), savings and investments are
- * future you, and the card's wants plus other wants are wants.
+ * savings, and the card's wants plus other wants are wants.
  */
 export function actualFromItems(
   entry: Pick<MonthEntry, 'bills' | 'creditCard' | 'creditCardWants' | 'otherWants' | 'savings' | 'investments'>,

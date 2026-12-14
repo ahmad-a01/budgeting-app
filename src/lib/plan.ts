@@ -29,7 +29,7 @@ export function targetsFor(income: Cents, split: Split): Amounts {
 
 /**
  * Hit or missed. Needs and wants are spending limits, so coming in at or under
- * the target is a hit. Future you is a goal to reach, so at or over is a hit.
+ * the target is a hit. Savings is a goal to reach, so at or over is a hit.
  */
 export function isHit(bucket: Bucket, target: Cents, actual: Cents): boolean {
   return bucket === 'future' ? actual >= target : actual <= target
@@ -72,7 +72,7 @@ export function checkMonth(entry: MonthEntry): MonthCheck {
   }
 }
 
-/** Add any money left over to savings (future you) or wants. A shortfall isn't added anywhere. */
+/** Add any money left over to savings or wants. A shortfall isn't added anywhere. */
 export function withLeftover(actual: Amounts, leftover: Cents, to: LeftoverRule): Amounts {
   const spare = Math.max(leftover, 0)
   return {

@@ -1,7 +1,7 @@
 import { PrimaryButton, Screen, StepHeader } from '../components/ui'
 
 const points = [
-  { title: 'Tell Tally what you’ll take home', body: 'It splits your income into needs, future you and wants, with a dollar target for each.' },
+  { title: 'Tell Tally what you’ll take home', body: 'It splits your income into needs, savings and wants, with a dollar target for each.' },
   { title: 'Plan once, check once', body: 'Set your targets when the month starts. At the end, see which ones you hit.' },
   { title: 'Private by design', body: 'No bank login, no account. Everything stays on this phone.' },
   { title: 'No judgement', body: 'Plain words, no red alarms. Just what happened, and a fresh start each month.' },

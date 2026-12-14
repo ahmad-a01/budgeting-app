@@ -27,10 +27,10 @@ export function insightFor(entry: MonthEntry, previous: MonthEntry | undefined, 
     return `${month} ran ${formatCents(-check.leftover)} short. The biggest line was ${name} at ${formatCents(amount)}.`
   }
 
-  // 2. Future you came up short: one practical idea.
+  // 2. Savings came up short: one practical idea.
   const future = missed('future')
   if (future) {
-    return `Future you came in ${formatCents(-future.difference)} short of target. Moving savings right after payday makes it easier to hit.`
+    return `Savings came in ${formatCents(-future.difference)} short of target. Moving savings right after payday makes it easier to hit.`
   }
 
   // 3. Needs went over: name what drove it.

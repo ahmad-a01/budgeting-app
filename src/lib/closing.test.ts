@@ -21,9 +21,9 @@ describe('closingNote', () => {
     expect(closingNote(check(3, 64_600), 'savings').detail).toBe('$646 left over went to savings.')
   })
 
-  it('notices when leftover sent to savings makes up for future you', () => {
+  it('notices when leftover sent to savings makes up for savings', () => {
     const short = { ...check(2, 86_800), buckets: [{ bucket: 'future' as const, target: 127_500, actual: 110_000, difference: -17_500, hit: false }] }
-    expect(closingNote(short, 'savings').detail).toBe('$868 left over went to savings. That covers what future you was short.')
+    expect(closingNote(short, 'savings').detail).toBe('$868 left over went to savings. That covers what savings was short.')
     expect(closingNote(short, 'wants').detail).toBe('$868 left over is yours to enjoy.')
   })
 
@@ -40,7 +40,7 @@ describe('bucketStatus', () => {
     expect(bucketStatus({ bucket: 'wants', target: 100, actual: 120, difference: 2_000, hit: false })).toBe('$20 over target')
   })
 
-  it('reads future you as a goal', () => {
+  it('reads savings as a goal', () => {
     expect(bucketStatus({ bucket: 'future', target: 100, actual: 80, difference: -2_000, hit: false })).toBe('$20 short of target')
     expect(bucketStatus({ bucket: 'future', target: 100, actual: 120, difference: 2_000, hit: true })).toBe('$20 above target')
     expect(bucketStatus({ bucket: 'future', target: 100, actual: 100, difference: 0, hit: true })).toBe('Right on target')

@@ -28,9 +28,9 @@ describe('insightFor', () => {
     )
   })
 
-  it('offers one idea when future you came up short', () => {
+  it('offers one idea when savings came up short', () => {
     expect(insightFor({ ...november, savings: 50_000 }, undefined, recurring)).toBe(
-      'Future you came in $275 short of target. Moving savings right after payday makes it easier to hit.',
+      'Savings came in $275 short of target. Moving savings right after payday makes it easier to hit.',
     )
   })
 

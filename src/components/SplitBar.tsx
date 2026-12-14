@@ -8,9 +8,9 @@ interface SplitBarProps {
   label?: string
 }
 
-/** Tally's signature shape: needs, future you and wants as one bar. */
+/** Tally's signature shape: needs, savings and wants as one bar. */
 export function SplitBar({ split, height = 12, className = '', label }: SplitBarProps) {
-  const name = label ?? `Needs ${split.needs}%, future you ${split.future}%, wants ${split.wants}%`
+  const name = label ?? `Needs ${split.needs}%, savings ${split.future}%, wants ${split.wants}%`
   return (
     <div
       role="img"

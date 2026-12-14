@@ -22,7 +22,7 @@ interface Props {
 
 const buckets = [
   { key: 'needs', name: 'Needs', hint: 'rent, bills, card', color: 'bg-needs' },
-  { key: 'future', name: 'Future you', hint: 'savings, investing', color: 'bg-future' },
+  { key: 'future', name: 'Savings', hint: 'saving, investing', color: 'bg-future' },
   { key: 'wants', name: 'Wants', hint: 'fun, treats', color: 'bg-wants' },
 ] as const
 
@@ -78,7 +78,7 @@ export function SetupSplit({ split, leftoverRule, onChange, onBack, onNext, from
           min={0}
           max={100}
           value={second}
-          aria-label="Needs plus future you share"
+          aria-label="Needs plus savings share"
           aria-valuetext={`Wants ${split.wants}%`}
           className="split-range"
           onChange={(e) => setHandles(first, Number(e.target.value))}

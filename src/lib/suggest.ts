@@ -14,7 +14,7 @@ export interface Suggestion {
  *
  * 1. Work out what share of income your needs take.
  * 2. Round it up to the next 5%, so there's a little cushion, but never below 50%.
- * 3. Split what's left between future you and wants: up to 30% for future you,
+ * 3. Split what's left between savings and wants: up to 30% for savings,
  *    with wants getting 10 to 20%. When there's very little left, share it evenly.
  *
  * So $2,000 of needs on $3,500 (57%) gives 60/30/10, and $1,500 (43%) gives 50/30/20.
@@ -27,7 +27,7 @@ export function suggestSplit(income: Cents, needs: Cents): Suggestion | null {
     return {
       split: { needs: 100, future: 0, wants: 0 },
       needsShare,
-      reason: `Your needs come to more than your take-home pay this month. Tally will still track it honestly. Lowering one need, or any extra income, would free up room for future you.`,
+      reason: `Your needs come to more than your take-home pay this month. Tally will still track it honestly. Lowering one need, or any extra income, would free up room for savings.`,
     }
   }
 
@@ -40,10 +40,10 @@ export function suggestSplit(income: Cents, needs: Cents): Suggestion | null {
 
   const reason =
     needsShare <= 50
-      ? `Your needs take about ${share} of your income. ${needsPct}/${future}/${wants} covers them with room to spare, so ${future}% can go to future you and ${wants}% is yours to enjoy.`
+      ? `Your needs take about ${share} of your income. ${needsPct}/${future}/${wants} covers them with room to spare, so ${future}% can go to savings and ${wants}% is yours to enjoy.`
       : needsShare <= 85
-        ? `Your needs take about ${share} of your income. Rounding up to ${needsPct}% gives a small cushion, and leaves ${future}% for future you and ${wants}% for wants.`
-        : `Your needs take about ${share} of your income, which leaves little room. ${needsPct}/${future}/${wants} keeps something going to future you. Lowering one need would give you more space.`
+        ? `Your needs take about ${share} of your income. Rounding up to ${needsPct}% gives a small cushion, and leaves ${future}% for savings and ${wants}% for wants.`
+        : `Your needs take about ${share} of your income, which leaves little room. ${needsPct}/${future}/${wants} keeps something going to savings. Lowering one need would give you more space.`
 
   return { split, needsShare, reason }
 }
