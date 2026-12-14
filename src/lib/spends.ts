@@ -79,15 +79,16 @@ export function addCover(entry: MonthEntry, from: Bucket, to: Bucket, amount: Ce
 }
 
 /**
- * Buckets that could cover `bucket` going over by `amount`: the other two,
- * most spare first. Each says whether it has enough spare to cover it all.
+ * Buckets that could cover `bucket` going over: the other two. The other
+ * spending bucket comes first and Savings last, because taking from savings
+ * undoes a goal. Each says whether it has enough spare to cover it all.
  */
 export function coverOptions(entry: MonthEntry, bucket: Bucket): { bucket: Bucket; spare: Cents; enough: boolean }[] {
   const left = leftFor(entry)
   const over = Math.max(-left[bucket].left, 0)
   return BUCKETS.filter((b) => b !== bucket)
     .map((b) => ({ bucket: b, spare: Math.max(left[b].left, 0), enough: left[b].left >= over }))
-    .sort((a, b) => b.spare - a.spare)
+    .sort((a, b) => Number(a.bucket === 'future') - Number(b.bucket === 'future') || b.spare - a.spare)
 }
 
 const STARTER_LABELS: { label: string; bucket: Bucket }[] = [

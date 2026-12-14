@@ -62,7 +62,10 @@ describe("what's left in each bucket", () => {
   it('shows going over as a negative amount, and a cover moves target between buckets', () => {
     let m = addSpend(december(), { amount: 102_000, label: 'Concert', bucket: 'wants', day: '2026-12-20' })
     expect(leftFor(m).wants.left).toBe(-2_000)
-    expect(coverOptions(m, 'wants')[0]).toEqual({ bucket: 'future', spare: 150_000, enough: true })
+    expect(coverOptions(m, 'wants')).toEqual([
+      { bucket: 'needs', spare: 86_000, enough: true },
+      { bucket: 'future', spare: 150_000, enough: true },
+    ])
     m = addCover(m, 'needs', 'wants', 2_000)
     const left = leftFor(m)
     expect(left.wants.left).toBe(0)
