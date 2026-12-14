@@ -5,7 +5,7 @@ import { DEFAULT_SPLIT, type LeftoverRule, type MonthEntry, type RecurringItem, 
  * It carries a version number: when the shape changes, bump CURRENT_VERSION
  * and add a step to MIGRATIONS so people's saved months upgrade instead of breaking.
  */
-export const CURRENT_VERSION = 2
+export const CURRENT_VERSION = 3
 const STORAGE_KEY = 'tally'
 
 export interface TallyData {
@@ -53,6 +53,25 @@ const MIGRATIONS: Record<number, Migration> = {
       }
     }
     return { ...old, version: 2, months: upgraded }
+  },
+  // Version 3 (checkpoint 16): spends are logged during the month. Closed
+  // months, and open ones with card or other-wants numbers typed in, keep
+  // their line items. Other open months switch to logs; their savings and
+  // investments were only last month's numbers copied in, so they start at 0.
+  2: (old) => {
+    const months = old.months as Record<string, MonthEntry>
+    const upgraded: Record<string, MonthEntry> = {}
+    for (const [key, m] of Object.entries(months)) {
+      const items = !!m.closedAt || m.creditCard > 0 || m.creditCardWants > 0 || m.otherWants > 0
+      upgraded[key] = {
+        ...m,
+        spends: [],
+        covers: [],
+        tracking: items ? 'items' : 'logs',
+        ...(items ? {} : { savings: 0, investments: 0 }),
+      }
+    }
+    return { ...old, version: 3, months: upgraded }
   },
 }
 

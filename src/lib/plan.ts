@@ -28,6 +28,19 @@ export function targetsFor(income: Cents, split: Split): Amounts {
 }
 
 /**
+ * A month's targets after any covers: covering $20 of Wants from Needs moves
+ * $20 of Needs' target to Wants. The total stays the same.
+ */
+export function monthTargets(entry: Pick<MonthEntry, 'income' | 'split'> & Partial<Pick<MonthEntry, 'covers'>>): Amounts {
+  const targets = targetsFor(entry.income, entry.split)
+  for (const c of entry.covers ?? []) {
+    targets[c.from] -= c.amount
+    targets[c.to] += c.amount
+  }
+  return targets
+}
+
+/**
  * Hit or missed. Needs and wants are spending limits, so coming in at or under
  * the target is a hit. Savings is a goal to reach, so at or over is a hit.
  */
@@ -55,7 +68,7 @@ export interface MonthCheck {
 
 /** End of month: compare what actually happened with the plan. */
 export function checkMonth(entry: MonthEntry): MonthCheck {
-  const targets = targetsFor(entry.income, entry.split)
+  const targets = monthTargets(entry)
   const actuals = actualFromItems(entry)
   const buckets = BUCKETS.map((bucket): BucketCheck => {
     const target = targets[bucket]

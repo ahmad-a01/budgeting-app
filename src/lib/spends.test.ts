@@ -1,0 +1,130 @@
+import { describe, expect, it } from 'vitest'
+import type { MonthEntry } from './budget'
+import { checkMonth } from './plan'
+import { addCover, addSpend, bucketForLabel, coverOptions, leftFor, quickLabels, removeSpend, setBill, updateSpend } from './spends'
+import { emptyData, migrate } from './storage'
+
+/** Ahmad's example: $5,000 at 50/30/20, rent $1,500, internet $50, electricity estimated at $90. */
+function december(): MonthEntry {
+  return {
+    month: '2026-12',
+    income: 500_000,
+    split: { needs: 50, future: 30, wants: 20 },
+    plannedAt: '2026-12-01T00:00:00.000Z',
+    leftoverTo: 'savings',
+    bills: { rent: 150_000, internet: 5_000, power: 9_000 },
+    creditCard: 0,
+    creditCardWants: 0,
+    otherWants: 0,
+    savings: 0,
+    investments: 0,
+    closedAt: null,
+    spends: [],
+    covers: [],
+    tracking: 'logs',
+  }
+}
+
+describe("what's left in each bucket", () => {
+  it('takes bills out of Needs up front', () => {
+    const left = leftFor(december())
+    expect(left.needs).toMatchObject({ target: 250_000, reserved: 164_000, spent: 0, left: 86_000 })
+    expect(left.future.left).toBe(150_000)
+    expect(left.wants.left).toBe(100_000)
+  })
+
+  it('takes each logged spend off its own bucket', () => {
+    let m = addSpend(december(), { amount: 5_000, label: 'Gas', bucket: 'needs', day: '2026-12-13' })
+    m = addSpend(m, { amount: 1_500, label: 'Takeout', bucket: 'wants', day: '2026-12-13' })
+    m = addSpend(m, { amount: 30_000, label: 'Savings account', bucket: 'future', day: '2026-12-01' })
+    const left = leftFor(m)
+    expect(left.needs.left).toBe(81_000)
+    expect(left.wants.left).toBe(98_500)
+    expect(left.future.left).toBe(120_000)
+  })
+
+  it('lets a spend be changed or deleted', () => {
+    let m = addSpend(december(), { amount: 5_000, label: 'Gas', bucket: 'needs', day: '2026-12-13' })
+    const gas = m.spends[0]
+    m = updateSpend(m, { ...gas, amount: 4_500 })
+    expect(leftFor(m).needs.left).toBe(81_500)
+    m = updateSpend(m, { ...gas, amount: 4_500, bucket: 'wants' })
+    expect(leftFor(m).needs.left).toBe(86_000)
+    expect(leftFor(m).wants.left).toBe(95_500)
+    m = removeSpend(m, gas.id)
+    expect(m.spends).toEqual([])
+  })
+
+  it('updates Needs when an estimated bill arrives', () => {
+    expect(leftFor(setBill(december(), 'power', 8_200)).needs.left).toBe(86_800)
+  })
+
+  it('shows going over as a negative amount, and a cover moves target between buckets', () => {
+    let m = addSpend(december(), { amount: 102_000, label: 'Concert', bucket: 'wants', day: '2026-12-20' })
+    expect(leftFor(m).wants.left).toBe(-2_000)
+    expect(coverOptions(m, 'wants')[0]).toEqual({ bucket: 'future', spare: 150_000, enough: true })
+    m = addCover(m, 'needs', 'wants', 2_000)
+    const left = leftFor(m)
+    expect(left.wants.left).toBe(0)
+    expect(left.needs.left).toBe(84_000)
+    expect(left.needs.target + left.future.target + left.wants.target).toBe(500_000)
+  })
+})
+
+describe('closing a month from its logs', () => {
+  it('adds bills and logged spends into each bucket', () => {
+    let m = addSpend(december(), { amount: 76_000, label: 'Groceries', bucket: 'needs', day: '2026-12-20' })
+    m = addSpend(m, { amount: 150_000, label: 'Savings', bucket: 'future', day: '2026-12-01' })
+    m = addSpend(m, { amount: 96_000, label: 'Fun', bucket: 'wants', day: '2026-12-20' })
+    m = setBill(m, 'power', 8_200)
+    const check = checkMonth(m)
+    expect(check.buckets.map((b) => b.actual)).toEqual([239_200, 150_000, 96_000])
+    expect(check.hits).toBe(3)
+    expect(check.leftover).toBe(14_800)
+  })
+
+  it('judges a covered bucket against its new target', () => {
+    let m = addSpend(december(), { amount: 102_000, label: 'Concert', bucket: 'wants', day: '2026-12-20' })
+    m = addCover(m, 'needs', 'wants', 2_000)
+    const wants = checkMonth(m).buckets[2]
+    expect(wants).toMatchObject({ target: 102_000, actual: 102_000, hit: true })
+  })
+})
+
+describe('labels', () => {
+  it('remembers which bucket a label went in', () => {
+    const data = emptyData()
+    data.months['2026-12'] = addSpend(december(), { amount: 900, label: 'Gym', bucket: 'wants', day: '2026-12-02' })
+    expect(bucketForLabel(data, 'gym')).toBe('wants')
+    expect(bucketForLabel(data, 'Gas')).toBe('needs')
+    expect(bucketForLabel(data, 'Something new')).toBeUndefined()
+  })
+
+  it('offers your most used labels first, then starters', () => {
+    const data = emptyData()
+    let m = addSpend(december(), { amount: 900, label: 'Gym', bucket: 'wants', day: '2026-12-02' })
+    m = addSpend(m, { amount: 900, label: 'gym', bucket: 'wants', day: '2026-12-09' })
+    data.months['2026-12'] = m
+    expect(quickLabels(data)).toEqual(['gym', 'Groceries', 'Gas', 'Takeout'])
+  })
+})
+
+describe('upgrading saved data to version 3', () => {
+  it('switches an untouched open month to logs and keeps closed months as line items', () => {
+    const { spends: _s, covers: _c, tracking: _t, ...open } = december()
+    const v2 = {
+      version: 2,
+      settings: { split: { needs: 50, future: 30, wants: 20 }, leftoverRule: 'savings', setupDone: true },
+      recurring: [],
+      lastBackupAt: null,
+      months: {
+        '2026-11': { ...open, month: '2026-11', savings: 80_000, creditCard: 50_000, closedAt: '2026-12-01T00:00:00.000Z' },
+        '2026-12': { ...open, savings: 80_000, investments: 20_000 },
+      },
+    }
+    const data = migrate(v2)
+    expect(data.version).toBe(3)
+    expect(data.months['2026-11']).toMatchObject({ tracking: 'items', savings: 80_000, spends: [] })
+    expect(data.months['2026-12']).toMatchObject({ tracking: 'logs', savings: 0, investments: 0, covers: [] })
+  })
+})

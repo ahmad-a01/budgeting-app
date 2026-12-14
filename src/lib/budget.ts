@@ -30,6 +30,31 @@ export interface RecurringItem {
   varies: boolean
 }
 
+/** One spend logged during the month: "$50, Gas, from Needs". */
+export interface Spend {
+  id: string
+  amount: Cents
+  label: string
+  bucket: Bucket
+  /** The day it happened, "2026-12-13". */
+  day: string
+}
+
+/** Money moved from one bucket's target to another's, to cover going over. */
+export interface Cover {
+  id: string
+  from: Bucket
+  to: Bucket
+  amount: Cents
+}
+
+/**
+ * How a month's spending is recorded. "logs": spends are logged as they happen
+ * (since checkpoint 16). "items": the older way, typed in as line items at
+ * the end of the month. Months closed before logs keep their line items.
+ */
+export type Tracking = 'logs' | 'items'
+
 /** One amount per bucket: needs, savings (saving and investing), wants. */
 export type Amounts = Record<Bucket, Cents>
 
@@ -61,23 +86,38 @@ export interface MonthEntry {
   savings: Cents
   investments: Cents
   closedAt: string | null
+  /** Spends logged during the month. */
+  spends: Spend[]
+  /** Moves between bucket targets, made when a bucket went over. */
+  covers: Cover[]
+  tracking: Tracking
 }
 
 /**
  * What actually happened, per bucket, added up from the line items: bills and
  * the card are needs (minus the card's wants), savings and investments are
- * savings, and the card's wants plus other wants are wants.
+ * savings, and the card's wants plus other wants are wants. Logged spends add
+ * to their own bucket. (A month uses one way or the other, so nothing counts twice.)
  */
 export function actualFromItems(
-  entry: Pick<MonthEntry, 'bills' | 'creditCard' | 'creditCardWants' | 'otherWants' | 'savings' | 'investments'>,
+  entry: Pick<MonthEntry, 'bills' | 'creditCard' | 'creditCardWants' | 'otherWants' | 'savings' | 'investments'> &
+    Partial<Pick<MonthEntry, 'spends'>>,
 ): Amounts {
   const billsTotal = Object.values(entry.bills).reduce((sum, c) => sum + c, 0)
   const cardWants = Math.min(entry.creditCardWants, entry.creditCard)
+  const logged = spentByBucket(entry.spends ?? [])
   return {
-    needs: billsTotal + entry.creditCard - cardWants,
-    future: entry.savings + entry.investments,
-    wants: cardWants + entry.otherWants,
+    needs: billsTotal + entry.creditCard - cardWants + logged.needs,
+    future: entry.savings + entry.investments + logged.future,
+    wants: cardWants + entry.otherWants + logged.wants,
   }
+}
+
+/** Logged spends added up per bucket. */
+export function spentByBucket(spends: Spend[]): Amounts {
+  const total: Amounts = { needs: 0, future: 0, wants: 0 }
+  for (const s of spends) total[s.bucket] += s.amount
+  return total
 }
 
 export function isValidSplit(split: Split): boolean {

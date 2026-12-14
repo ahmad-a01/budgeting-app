@@ -26,7 +26,8 @@ These docs explain what was built at each checkpoint, why it was built that way,
 | 12 | Plan vs actual everywhere | [12-plan-vs-actual.md](build-log/12-plan-vs-actual.md) | Merged |
 | 13 | A simpler welcome | [13-welcome-flow.md](build-log/13-welcome-flow.md) | Merged |
 | 14 | Help me choose | [14-help-me-choose.md](build-log/14-help-me-choose.md) | Merged |
-| 15 | "Future you" becomes "Savings" | [15-savings-name.md](build-log/15-savings-name.md) | In review |
+| 15 | "Future you" becomes "Savings" | [15-savings-name.md](build-log/15-savings-name.md) | Merged |
+| 16 | Spend logs, in the data | [16-spend-logs-data.md](build-log/16-spend-logs-data.md) | In review |
 
 ## A map of the code
 
