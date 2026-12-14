@@ -46,9 +46,9 @@ export function lastClosedBefore(data: TallyData, key: string): MonthEntry | und
 
 /**
  * Start a month's entry, pre-filled so most months only need confirming:
- * bills from setup (or last month's amount for ones that vary), and income,
- * savings and investments from last month. The card total starts empty,
- * because it's different every month.
+ * bills from setup (or last month's amount for ones that vary, as the
+ * estimate), and income from last month. Spending is logged as it happens,
+ * so everything else starts empty.
  */
 export function draftMonth(data: TallyData, key: string): MonthEntry {
   const existing = data.months[key]
@@ -68,9 +68,12 @@ export function draftMonth(data: TallyData, key: string): MonthEntry {
     creditCard: 0,
     creditCardWants: 0,
     otherWants: 0,
-    savings: last?.savings ?? 0,
-    investments: last?.investments ?? 0,
+    savings: 0,
+    investments: 0,
     closedAt: null,
+    spends: [],
+    covers: [],
+    tracking: 'logs',
   }
 }
 

@@ -78,12 +78,13 @@ describe('draftMonth', () => {
     expect(d.income).toBe(0)
   })
 
-  it('carries over income, savings and varying bills from the last closed month', () => {
+  it('carries over income and varying bills from the last closed month, and starts logs empty', () => {
     const data = { ...setup(), months: { '2026-10': october } }
     const d = draftMonth(data, '2026-11')
     expect(d.income).toBe(425_000)
-    expect(d.savings).toBe(80_000)
-    expect(d.investments).toBe(47_500)
+    expect(d.savings).toBe(0)
+    expect(d.tracking).toBe('logs')
+    expect(d.spends).toEqual([])
     expect(d.bills.power).toBe(8_800)
     expect(d.bills.rent).toBe(120_000)
     expect(d.creditCard).toBe(0)

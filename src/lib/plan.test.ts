@@ -80,7 +80,7 @@ describe('checkMonth', () => {
   })
 })
 
-describe('upgrading saved data to version 2', () => {
+describe('upgrading saved data from version 1', () => {
   it('gives saved months their own plan and keeps every line item', () => {
     const v1 = {
       version: 1,
@@ -101,7 +101,8 @@ describe('upgrading saved data to version 2', () => {
       },
     }
     const data = migrate(v1)
-    expect(data.version).toBe(2)
+    expect(data.version).toBe(3)
+    expect(data.months['2026-11'].tracking).toBe('items')
     const nov = data.months['2026-11']
     expect(nov.split).toEqual({ needs: 50, future: 30, wants: 20 })
     expect(nov.leftoverTo).toBe('savings')
