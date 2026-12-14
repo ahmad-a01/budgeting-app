@@ -91,6 +91,8 @@ export interface MonthEntry {
   /** Moves between bucket targets, made when a bucket went over. */
   covers: Cover[]
   tracking: Tracking
+  /** Bills whose real amount was entered this month, so they're no longer an estimate. */
+  confirmedBills?: string[]
 }
 
 /**

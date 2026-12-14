@@ -1,7 +1,8 @@
 import { useEffect, useState, type ReactNode } from 'react'
 import type { Bucket, LeftoverRule, MonthEntry, RecurringItem, Split } from './lib/budget'
 import { LogSpendSheet } from './components/LogSpendSheet'
-import { addSpend, bucketForLabel, dayKey, quickLabels } from './lib/spends'
+import { addSpend, bucketForLabel, dayKey, quickLabels, removeSpend, setBill, updateSpend } from './lib/spends'
+import { BucketDetail } from './screens/BucketDetail'
 import { needsBackupReminder } from './lib/backup'
 import { newId } from './lib/id'
 import { closedMonths } from './lib/history'
@@ -23,7 +24,7 @@ import { Welcome } from './screens/Welcome'
 import { useTally } from './state/useTally'
 import type { Tab } from './components/Tabs'
 
-type ScreenName = 'welcome' | 'intro' | 'suggest' | 'split' | 'plan' | 'monthSplit' | 'bills' | 'home' | 'history' | 'settings' | 'checkin' | 'review' | 'closed'
+type ScreenName = 'bucket' | 'welcome' | 'intro' | 'suggest' | 'split' | 'plan' | 'monthSplit' | 'bills' | 'home' | 'history' | 'settings' | 'checkin' | 'review' | 'closed'
 
 const starterBills = (): RecurringItem[] => [
   { id: newId(), name: 'Rent', kind: 'bill', amount: 0, varies: false },
@@ -84,6 +85,8 @@ export default function App() {
 
   /** "Log a spend" is open, optionally starting on one bucket. */
   const [logging, setLogging] = useState<{ bucket?: Bucket } | null>(null)
+  /** The bucket opened from home. */
+  const [openBucket, setOpenBucket] = useState<Bucket>('needs')
 
   useEffect(() => {
     void requestPersistence()
@@ -149,6 +152,13 @@ export default function App() {
       />
     ) : null
   const openLog = (bucket?: Bucket) => setLogging({ bucket })
+  const showBucket = (bucket: Bucket) => {
+    setOpenBucket(bucket)
+    setScreen('bucket')
+  }
+  /** Change this month's entry. */
+  const changeCurrent = (change: (entry: MonthEntry) => MonthEntry) =>
+    update((d) => ({ ...d, months: { ...d.months, [currentKey]: change(d.months[currentKey]) } }))
 
   switch (screen) {
     case 'welcome':
@@ -245,7 +255,14 @@ export default function App() {
       return (
         <SetupBills
           items={data.recurring}
-          onChange={(recurring) => update((d) => ({ ...d, recurring }))}
+          onChange={(recurring) =>
+            update((d) => {
+              // A month being logged follows changes to the bills, so Needs stays right.
+              const month = d.months[currentKey]
+              const months = month && !month.closedAt && month.tracking === 'logs' ? { ...d.months, [currentKey]: withCurrentBills(month, recurring) } : d.months
+              return { ...d, recurring, months }
+            })
+          }
           fromSettings={fromSettings}
           onBack={() => setScreen(fromSettings ? 'settings' : 'split')}
           onDone={() => {
@@ -280,6 +297,7 @@ export default function App() {
               backupDue={needsBackupReminder(data, today)}
               onTab={goTab}
               onLog={() => openLog()}
+              onOpenBucket={showBucket}
             />
             {logSheet}
           </>
@@ -300,7 +318,26 @@ export default function App() {
               setScreen('settings')
             }}
             onLog={() => openLog()}
+            onOpenBucket={showBucket}
             today={today}
+          />
+          {logSheet}
+        </>
+      )
+    }
+    case 'bucket': {
+      if (!current) return null
+      return (
+        <>
+          <BucketDetail
+            entry={current}
+            bucket={openBucket}
+            recurring={data.recurring}
+            onBack={() => setScreen('home')}
+            onLog={openLog}
+            onSaveSpend={(spend) => changeCurrent((m) => updateSpend(m, spend))}
+            onDeleteSpend={(id) => changeCurrent((m) => removeSpend(m, id))}
+            onSetBill={(id, amount) => changeCurrent((m) => setBill(m, id, amount))}
           />
           {logSheet}
         </>

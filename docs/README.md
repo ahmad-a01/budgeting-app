@@ -28,7 +28,8 @@ These docs explain what was built at each checkpoint, why it was built that way,
 | 14 | Help me choose | [14-help-me-choose.md](build-log/14-help-me-choose.md) | Merged |
 | 15 | "Future you" becomes "Savings" | [15-savings-name.md](build-log/15-savings-name.md) | Merged |
 | 16 | Spend logs, in the data | [16-spend-logs-data.md](build-log/16-spend-logs-data.md) | Merged |
-| 17 | What's left, live | [17-live-buckets.md](build-log/17-live-buckets.md) | In review |
+| 17 | What's left, live | [17-live-buckets.md](build-log/17-live-buckets.md) | Merged |
+| 18 | Inside a bucket | [18-inside-a-bucket.md](build-log/18-inside-a-bucket.md) | In review |
 
 ## A map of the code
 
