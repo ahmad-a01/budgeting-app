@@ -57,14 +57,19 @@ export function removeSpend(entry: MonthEntry, id: string): MonthEntry {
   return { ...entry, spends: entry.spends.filter((s) => s.id !== id) }
 }
 
-/** Change this month's amount for one bill, such as when an estimated bill arrives. */
+/** Change this month's amount for one bill, such as when an estimated bill arrives. It's no longer a guess. */
 export function setBill(entry: MonthEntry, id: string, amount: Cents): MonthEntry {
-  return { ...entry, bills: { ...entry.bills, [id]: amount } }
+  const confirmed = new Set(entry.confirmedBills ?? [])
+  confirmed.add(id)
+  return { ...entry, bills: { ...entry.bills, [id]: amount }, confirmedBills: [...confirmed] }
 }
 
-/** True when a bill's amount is a guess until it arrives (set up as "changes each month"). */
-export function isEstimate(item: RecurringItem): boolean {
-  return item.varies
+/**
+ * True when this month's amount for a bill is still a guess: it was set up
+ * as "changes each month" and the real amount hasn't been entered yet.
+ */
+export function isEstimate(entry: MonthEntry, item: RecurringItem): boolean {
+  return item.varies && !(entry.confirmedBills ?? []).includes(item.id)
 }
 
 /** Move `amount` of one bucket's target to another, to cover going over. */
@@ -124,4 +129,15 @@ export function quickLabels(data: TallyData, count = 4): string[] {
     if (!used.some((u) => u.toLowerCase() === s.label.toLowerCase())) used.push(s.label)
   }
   return used.slice(0, count)
+}
+
+/** "Sat, Dec 13" for "2026-12-13". */
+export function dayLabel(day: string): string {
+  const [y, m, d] = day.split('-').map(Number)
+  return new Date(y, m - 1, d).toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' })
+}
+
+/** A bucket's spends, newest day first. */
+export function spendsIn(entry: MonthEntry, bucket: Bucket): Spend[] {
+  return entry.spends.filter((s) => s.bucket === bucket).sort((a, b) => b.day.localeCompare(a.day))
 }
