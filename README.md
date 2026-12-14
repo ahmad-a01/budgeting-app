@@ -1,6 +1,6 @@
 # Tally
 
-Know where every dollar should go. Tally is a calm, private, phone-first budgeting tool built around one monthly loop: at the start of the month you enter what you'll take home and it gives you a dollar target for needs, savings (saving and investing) and wants. At the end of the month you enter what actually happened, see which targets you hit, choose where any leftover goes, and close the month.
+Know where every dollar should go. Tally is a calm, private, phone-first budgeting tool built around one monthly loop: at the start of the month you enter what you'll take home and it gives you a dollar target for needs, savings (saving and investing) and wants. During the month you log what you spend in a few taps and always see what's left in each bucket (bills are set aside up front). At the end of the month your logs add everything up: confirm any estimated bills, see which targets you hit, choose where any leftover goes, and close the month.
 
 - **No account, no server.** Data lives in your browser's local storage and never leaves your device unless you export a backup.
 - **60/30/10 by default**, or any split you choose.

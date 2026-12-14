@@ -39,8 +39,8 @@ export function LiveMonth({ entry, onPlan, onLog, onOpenBucket }: { entry: Month
 /** This month at a glance: what's left once planned, or an invitation to plan. */
 export function ThisMonth({ monthKey, entry, onPlan, onLog, onOpenBucket }: Props) {
   if (isPlanned(entry)) {
-    // Months closed the older way (typed-in line items) keep showing their targets.
-    if (entry.tracking !== 'logs') return <TargetsCard entry={entry} onEdit={onPlan} />
+    // Months closed the older way (typed-in line items), or already closed, show their targets.
+    if (entry.tracking !== 'logs' || entry.closedAt) return <TargetsCard entry={entry} onEdit={onPlan} />
     return <LiveMonth entry={entry} onPlan={onPlan} onLog={onLog} onOpenBucket={onOpenBucket} />
   }
   const month = monthName(monthKey)

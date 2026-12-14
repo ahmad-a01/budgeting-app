@@ -70,7 +70,7 @@ export function Dashboard(props: Props) {
         </Card>
       )}
 
-      {isPlanned(props.current) && props.current.tracking === 'logs' && (
+      {isPlanned(props.current) && props.current.tracking === 'logs' && !props.current.closedAt && (
         <h2 className="-mb-1 font-serif text-[22px] font-medium">What's left in {monthName(props.currentKey)}</h2>
       )}
       <ThisMonth
@@ -141,7 +141,7 @@ export function Dashboard(props: Props) {
       </div>
 
       <div className="flex-1" />
-      {!checkInDue && (
+      {!checkInDue && !props.current?.closedAt && (
         <p className="text-center text-sm text-ink-soft">
           When {monthName(checkInKey)} ends, you'll check how it went.{' '}
           <TextButton inline onClick={props.onCheckIn}>
