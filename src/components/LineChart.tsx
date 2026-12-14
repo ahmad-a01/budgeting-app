@@ -3,7 +3,7 @@ import type { ChartPoint } from '../lib/history'
 /** The bucket colours as plain values, for drawing in SVG. Same as the tokens in index.css. */
 const SERIES = [
   { key: 'needs', name: 'Needs', color: 'var(--color-needs)' },
-  { key: 'future', name: 'Future you', color: 'var(--color-future)' },
+  { key: 'future', name: 'Savings', color: 'var(--color-future)' },
   { key: 'wants', name: 'Wants', color: 'var(--color-wants)' },
 ] as const
 

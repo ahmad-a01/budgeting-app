@@ -27,12 +27,12 @@ export function closingNote(check: MonthCheck, leftoverTo: LeftoverRule): Closin
         ? 'Every dollar had a job, and nothing was left over.'
         : leftoverTo === 'wants'
           ? `${formatCents(leftover)} left over is yours to enjoy.`
-          : `${formatCents(leftover)} left over went to savings.${coversFuture(check) ? ' That covers what future you was short.' : ''}`
+          : `${formatCents(leftover)} left over went to savings.${coversFuture(check) ? ' That covers what savings was short.' : ''}`
 
   return { headline, detail }
 }
 
-/** True when future you missed its target, but the leftover sent to savings makes up the gap. */
+/** True when savings missed its target, but the leftover sent to savings makes up the gap. */
 function coversFuture(check: MonthCheck): boolean {
   const future = check.buckets.find((b) => b.bucket === 'future')
   return !!future && !future.hit && check.leftover >= -future.difference
@@ -40,7 +40,7 @@ function coversFuture(check: MonthCheck): boolean {
 
 /**
  * A few words on how one bucket did against its target. Needs and wants are
- * limits (under is good); future you is a goal (over is good).
+ * limits (under is good); savings is a goal (over is good).
  */
 export function bucketStatus(b: BucketCheck): string {
   const amount = formatCents(Math.abs(b.difference))

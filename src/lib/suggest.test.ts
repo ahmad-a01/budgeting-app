@@ -16,7 +16,7 @@ describe('suggestSplit', () => {
     expect(suggestSplit(100_000, 66_000)?.split).toEqual({ needs: 70, future: 20, wants: 10 })
   })
 
-  it('keeps something for future you when needs are high', () => {
+  it('keeps something for savings when needs are high', () => {
     expect(suggestSplit(100_000, 88_000)?.split).toEqual({ needs: 90, future: 5, wants: 5 })
   })
 
@@ -29,7 +29,7 @@ describe('suggestSplit', () => {
 
   it('explains itself in plain words', () => {
     expect(suggestSplit(350_000, 200_000)?.reason).toBe(
-      'Your needs take about 57% of your income. Rounding up to 60% gives a small cushion, and leaves 30% for future you and 10% for wants.',
+      'Your needs take about 57% of your income. Rounding up to 60% gives a small cushion, and leaves 30% for savings and 10% for wants.',
     )
   })
 

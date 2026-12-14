@@ -1,6 +1,6 @@
 # Tally
 
-Know where every dollar should go. Tally is a calm, private, phone-first budgeting tool built around one monthly loop: at the start of the month you enter what you'll take home and it gives you a dollar target for needs, future you (savings and investing) and wants. At the end of the month you enter what actually happened, see which targets you hit, choose where any leftover goes, and close the month.
+Know where every dollar should go. Tally is a calm, private, phone-first budgeting tool built around one monthly loop: at the start of the month you enter what you'll take home and it gives you a dollar target for needs, savings (saving and investing) and wants. At the end of the month you enter what actually happened, see which targets you hit, choose where any leftover goes, and close the month.
 
 - **No account, no server.** Data lives in your browser's local storage and never leaves your device unless you export a backup.
 - **60/30/10 by default**, or any split you choose.
@@ -37,7 +37,7 @@ Pushing to `main` builds, tests and deploys to GitHub Pages (`.github/workflows/
 1. **Changing what's saved?** Bump `CURRENT_VERSION` in `storage.ts` and add a migration, so existing months upgrade instead of breaking.
 2. **Money stays in cents.** Convert to dollars only when displaying.
 3. **Subscriptions and bills are needs.** Card wants and other wants are wants. Leftover goes to wants or savings, chosen each month.
-4. **Needs and wants are limits, future you is a goal.** That rule lives only in `isHit()` in `plan.ts`.
+4. **Needs and wants are limits, savings is a goal.** That rule lives only in `isHit()` in `plan.ts`.
 
 ## Design
 

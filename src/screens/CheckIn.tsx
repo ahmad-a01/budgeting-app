@@ -197,7 +197,7 @@ export function CheckIn({ entry, recurring, last, onChange, onExit, onFinish, st
         {step === 'savings' && (
           <>
             <div className="flex flex-col gap-2">
-              <h1 className="font-serif text-[26px] leading-[1.15] font-medium">Paying future you</h1>
+              <h1 className="font-serif text-[26px] leading-[1.15] font-medium">Your savings</h1>
               <p className="leading-normal text-ink-soft">What went into savings and investments in {month}.</p>
             </div>
             <Card className="flex flex-col gap-4 p-[18px]">
