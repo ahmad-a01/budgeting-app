@@ -3,12 +3,12 @@ import { SplitBar } from '../components/SplitBar'
 import { Tabs, type Tab } from '../components/Tabs'
 import { ThisMonth } from '../components/ThisMonth'
 import { Card, Eyebrow, PrimaryButton, Screen, TextButton } from '../components/ui'
-import type { MonthEntry, RecurringItem, Split } from '../lib/budget'
+import type { Bucket, MonthEntry, RecurringItem, Split } from '../lib/budget'
 import { BUCKET_INFO } from '../lib/buckets'
 import { bucketStatus } from '../lib/closing'
 import { insightFor } from '../lib/insights'
 import { formatCents } from '../lib/money'
-import { monthName } from '../lib/month'
+import { isPlanned, monthName } from '../lib/month'
 import { checkMonth } from '../lib/plan'
 
 interface Props {
@@ -27,6 +27,8 @@ interface Props {
   onCheckIn: () => void
   backupDue: boolean
   onTab: (tab: Tab) => void
+  onLog: () => void
+  onOpenBucket?: (bucket: Bucket) => void
 }
 
 /**
@@ -68,7 +70,16 @@ export function Dashboard(props: Props) {
         </Card>
       )}
 
-      <ThisMonth monthKey={props.currentKey} entry={props.current} onPlan={props.onPlan} />
+      {isPlanned(props.current) && props.current.tracking === 'logs' && (
+        <h2 className="-mb-1 font-serif text-[22px] font-medium">What's left in {monthName(props.currentKey)}</h2>
+      )}
+      <ThisMonth
+        monthKey={props.currentKey}
+        entry={props.current}
+        onPlan={props.onPlan}
+        onLog={props.onLog}
+        onOpenBucket={props.onOpenBucket}
+      />
 
       <div className="flex items-center justify-between pt-3">
         <h2 className="font-serif text-[22px] font-medium">How it went</h2>

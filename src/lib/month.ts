@@ -88,3 +88,9 @@ export function withCurrentBills(entry: MonthEntry, recurring: RecurringItem[]):
   })
   return { ...entry, bills }
 }
+
+/** Days left in the month, counting today. */
+export function daysLeft(today: Date): number {
+  const last = new Date(today.getFullYear(), today.getMonth() + 1, 0).getDate()
+  return last - today.getDate() + 1
+}
