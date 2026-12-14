@@ -1,5 +1,7 @@
-import { useEffect, useState } from 'react'
-import type { LeftoverRule, MonthEntry, RecurringItem, Split } from './lib/budget'
+import { useEffect, useState, type ReactNode } from 'react'
+import type { Bucket, LeftoverRule, MonthEntry, RecurringItem, Split } from './lib/budget'
+import { LogSpendSheet } from './components/LogSpendSheet'
+import { addSpend, bucketForLabel, dayKey, quickLabels } from './lib/spends'
 import { needsBackupReminder } from './lib/backup'
 import { newId } from './lib/id'
 import { closedMonths } from './lib/history'
@@ -80,6 +82,9 @@ export default function App() {
   /** Which split screen "Help me choose" was opened from, to return to it. */
   const [suggestFor, setSuggestFor] = useState<'split' | 'monthSplit'>('split')
 
+  /** "Log a spend" is open, optionally starting on one bucket. */
+  const [logging, setLogging] = useState<{ bucket?: Bucket } | null>(null)
+
   useEffect(() => {
     void requestPersistence()
   }, [])
@@ -127,6 +132,23 @@ export default function App() {
     setFromSettings(false)
     setScreen(tab)
   }
+
+  const logSheet: ReactNode =
+    logging && current ? (
+      <LogSpendSheet
+        entry={current}
+        labels={quickLabels(data)}
+        bucketFor={(label) => bucketForLabel(data, label)}
+        bucket={logging.bucket}
+        today={dayKey(today)}
+        onClose={() => setLogging(null)}
+        onLog={(spend) => {
+          update((d) => ({ ...d, months: { ...d.months, [currentKey]: addSpend(d.months[currentKey], spend) } }))
+          setLogging(null)
+        }}
+      />
+    ) : null
+  const openLog = (bucket?: Bucket) => setLogging({ bucket })
 
   switch (screen) {
     case 'welcome':
@@ -244,35 +266,44 @@ export default function App() {
       }
       if (closed.length > 0) {
         return (
-          <Dashboard
-            closed={closed}
-            recurring={data.recurring}
-            plan={data.settings.split}
-            currentKey={currentKey}
-            current={current}
-            onPlan={() => openPlan()}
-            checkInKey={checkInKey}
-            checkInDue={checkInDue}
-            onCheckIn={startCheckIn}
-            backupDue={needsBackupReminder(data, today)}
-            onTab={goTab}
-          />
+          <>
+            <Dashboard
+              closed={closed}
+              recurring={data.recurring}
+              plan={data.settings.split}
+              currentKey={currentKey}
+              current={current}
+              onPlan={() => openPlan()}
+              checkInKey={checkInKey}
+              checkInDue={checkInDue}
+              onCheckIn={startCheckIn}
+              backupDue={needsBackupReminder(data, today)}
+              onTab={goTab}
+              onLog={() => openLog()}
+            />
+            {logSheet}
+          </>
         )
       }
       return (
-        <Home
-          split={data.settings.split}
-          currentKey={currentKey}
-          current={current}
-          closeKey={checkInKey}
-          closeDue={checkInDue}
-          onPlan={() => openPlan()}
-          onCheckIn={startCheckIn}
-          onEditSetup={() => {
-            setFromSettings(true)
-            setScreen('settings')
-          }}
-        />
+        <>
+          <Home
+            split={data.settings.split}
+            currentKey={currentKey}
+            current={current}
+            closeKey={checkInKey}
+            closeDue={checkInDue}
+            onPlan={() => openPlan()}
+            onCheckIn={startCheckIn}
+            onEditSetup={() => {
+              setFromSettings(true)
+              setScreen('settings')
+            }}
+            onLog={() => openLog()}
+            today={today}
+          />
+          {logSheet}
+        </>
       )
     }
     case 'history':

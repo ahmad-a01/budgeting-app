@@ -1,8 +1,9 @@
 import { SplitBar } from '../components/SplitBar'
 import { TargetsCard } from '../components/TargetsCard'
+import { LiveMonth } from '../components/ThisMonth'
 import { Card, PrimaryButton, Screen, TextButton } from '../components/ui'
-import type { MonthEntry, Split } from '../lib/budget'
-import { isPlanned, monthName } from '../lib/month'
+import type { Bucket, MonthEntry, Split } from '../lib/budget'
+import { daysLeft, isPlanned, monthName } from '../lib/month'
 
 interface Props {
   split: Split
@@ -15,6 +16,9 @@ interface Props {
   onPlan: () => void
   onCheckIn: () => void
   onEditSetup: () => void
+  onLog: () => void
+  onOpenBucket?: (bucket: Bucket) => void
+  today: Date
 }
 
 /**
@@ -22,7 +26,7 @@ interface Props {
  * the three targets to glance at while the month runs. After the first close,
  * the dashboard takes over.
  */
-export function Home({ split, currentKey, current, closeKey, closeDue, onPlan, onCheckIn, onEditSetup }: Props) {
+export function Home({ split, currentKey, current, closeKey, closeDue, onPlan, onCheckIn, onEditSetup, onLog, onOpenBucket, today }: Props) {
   const month = monthName(currentKey)
   const planned = isPlanned(current)
 
@@ -46,7 +50,17 @@ export function Home({ split, currentKey, current, closeKey, closeDue, onPlan, o
         </Card>
       )}
 
-      {planned ? (
+      {planned && current.tracking === 'logs' ? (
+        <>
+          <div className="flex items-baseline justify-between gap-3 pt-2">
+            <h1 className="font-serif text-[30px] leading-[1.15] font-medium">Here's what's left in {month}.</h1>
+          </div>
+          <p className="-mt-3 text-sm text-ink-soft">
+            {daysLeft(today) === 1 ? 'Last day of the month' : `${daysLeft(today)} days left`}
+          </p>
+          <LiveMonth entry={current} onPlan={onPlan} onLog={onLog} onOpenBucket={onOpenBucket} />
+        </>
+      ) : planned ? (
         <>
           <h1 className="pt-2 font-serif text-[32px] leading-[1.15] font-medium">Here's {month}.</h1>
           <p className="-mt-2 leading-normal text-ink-soft">Spend and save to these targets. Check back any time.</p>

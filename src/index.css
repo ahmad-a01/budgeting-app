@@ -20,6 +20,7 @@
   --color-needs: #C2643C;   /* clay */
   --color-future: #4F6B3E;  /* moss: savings and investing */
   --color-wants: #E8B04B;   /* marigold */
+  --color-over: #A3231B;    /* a bucket that went over */
 
   /* Type */
   --font-sans: "DM Sans", system-ui, sans-serif;
@@ -97,6 +98,34 @@ body {
   outline-offset: 2px;
 }
 
+/* Money set aside for bills: stripes of the needs colour, so "reserved" reads differently from "spent". */
+.held {
+  background: repeating-linear-gradient(135deg, var(--color-needs) 0 3px, #E0A88C 3px 7px);
+}
+
+/* Bottom sheets (the "Log a spend" panel) slide up from the bottom over a dimmed screen. */
+dialog.sheet {
+  margin: auto auto 0;
+  width: 100%;
+  max-width: 28rem;
+  max-height: 92dvh;
+  padding: 0;
+  border: 0;
+  border-radius: 24px 24px 0 0;
+  background: var(--color-paper);
+  color: var(--color-ink);
+}
+dialog.sheet::backdrop {
+  background: rgba(42, 36, 32, 0.42);
+}
+dialog.sheet[open] {
+  animation: sheet-up 240ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+@keyframes sheet-up {
+  from { transform: translateY(40px); opacity: 0; }
+  to { transform: none; opacity: 1; }
+}
+
 /* The "closed" stamp lands with a slight press, like a rubber stamp. */
 @keyframes stamp-land {
   0% { opacity: 0; transform: rotate(-4deg) scale(1.6); }
@@ -131,5 +160,6 @@ h1:focus,
 
 @media (prefers-reduced-motion: reduce) {
   .stamp,
-  .screen-in { animation: none; }
+  .screen-in,
+  dialog.sheet[open] { animation: none; }
 }
