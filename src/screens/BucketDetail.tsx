@@ -8,6 +8,8 @@ import { formatCents } from '../lib/money'
 import { monthName } from '../lib/month'
 import { dayLabel, isEstimate, leftFor, spendsIn } from '../lib/spends'
 
+const nameOf = (b: Bucket) => BUCKET_INFO.find((i) => i.key === b)!.name
+
 interface Props {
   entry: MonthEntry
   bucket: Bucket
@@ -18,13 +20,15 @@ interface Props {
   onSaveSpend: (spend: Spend) => void
   onDeleteSpend: (id: string) => void
   onSetBill: (id: string, amount: number) => void
+  /** Offer to cover a bucket that went over. */
+  onCover: (bucket: Bucket) => void
 }
 
 /**
  * One bucket, opened up: what's left at the top, then where it went. For
  * Needs, the bills set aside come first, then everything logged.
  */
-export function BucketDetail({ entry, bucket, recurring, onLog, onBack, onSaveSpend, onDeleteSpend, onSetBill }: Props) {
+export function BucketDetail({ entry, bucket, recurring, onLog, onBack, onSaveSpend, onDeleteSpend, onSetBill, onCover }: Props) {
   const info = BUCKET_INFO.find((b) => b.key === bucket)!
   const b = leftFor(entry)[bucket]
   const spends = spendsIn(entry, bucket)
@@ -35,6 +39,10 @@ export function BucketDetail({ entry, bucket, recurring, onLog, onBack, onSaveSp
   const over = b.left < 0 && !savings
   const pct = (c: number) => (b.target > 0 ? Math.min((c / b.target) * 100, 100) : 0)
   const month = monthName(entry.month)
+  // Covers in and out of this bucket, in words: "$20 covered from Needs", "$20 moved to Wants".
+  const coverNotes = entry.covers.flatMap((c) =>
+    c.to === bucket ? [`${formatCents(c.amount)} covered from ${nameOf(c.from)}`] : c.from === bucket ? [`${formatCents(c.amount)} moved to ${nameOf(c.to)}`] : [],
+  )
 
   return (
     <Screen>
@@ -75,7 +83,15 @@ export function BucketDetail({ entry, bucket, recurring, onLog, onBack, onSaveSp
             {savings ? 'Put away' : 'Spent'} {formatCents(b.spent)}
           </span>
           <span>Target {formatCents(b.target)}</span>
+          {coverNotes.map((n, i) => (
+            <span key={i}>{n}</span>
+          ))}
         </div>
+        {over && (
+          <button type="button" onClick={() => onCover(bucket)} className="min-h-11 self-start text-[15px] font-semibold text-link">
+            Cover it from another bucket
+          </button>
+        )}
       </section>
 
       {bills.length > 0 && (

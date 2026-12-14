@@ -1,7 +1,8 @@
 import { useEffect, useState, type ReactNode } from 'react'
 import type { Bucket, LeftoverRule, MonthEntry, RecurringItem, Split } from './lib/budget'
 import { LogSpendSheet } from './components/LogSpendSheet'
-import { addSpend, bucketForLabel, dayKey, quickLabels, removeSpend, setBill, updateSpend } from './lib/spends'
+import { CoverSheet } from './components/CoverSheet'
+import { addCover, addSpend, bucketForLabel, dayKey, leftFor, quickLabels, removeSpend, setBill, updateSpend } from './lib/spends'
 import { BucketDetail } from './screens/BucketDetail'
 import { needsBackupReminder } from './lib/backup'
 import { newId } from './lib/id'
@@ -85,6 +86,8 @@ export default function App() {
 
   /** "Log a spend" is open, optionally starting on one bucket. */
   const [logging, setLogging] = useState<{ bucket?: Bucket } | null>(null)
+  /** A bucket that went over, being offered a cover. */
+  const [covering, setCovering] = useState<Bucket | null>(null)
   /** The bucket opened from home. */
   const [openBucket, setOpenBucket] = useState<Bucket>('needs')
 
@@ -136,7 +139,15 @@ export default function App() {
     setScreen(tab)
   }
 
-  const logSheet: ReactNode =
+  /** Change this month's entry. */
+  const changeCurrent = (change: (entry: MonthEntry) => MonthEntry) =>
+    update((d) => ({ ...d, months: { ...d.months, [currentKey]: change(d.months[currentKey]) } }))
+  /** After a change, if a spending bucket went over, offer to cover it. Savings can't go over: putting away more is good. */
+  const offerCover = (entry: MonthEntry, bucket: Bucket) => {
+    if (bucket !== 'future' && leftFor(entry)[bucket].left < 0) setCovering(bucket)
+  }
+
+  const sheet: ReactNode =
     logging && current ? (
       <LogSpendSheet
         entry={current}
@@ -146,8 +157,20 @@ export default function App() {
         today={dayKey(today)}
         onClose={() => setLogging(null)}
         onLog={(spend) => {
-          update((d) => ({ ...d, months: { ...d.months, [currentKey]: addSpend(d.months[currentKey], spend) } }))
+          const next = addSpend(current, spend)
+          changeCurrent(() => next)
           setLogging(null)
+          offerCover(next, spend.bucket)
+        }}
+      />
+    ) : covering && current ? (
+      <CoverSheet
+        entry={current}
+        bucket={covering}
+        onClose={() => setCovering(null)}
+        onCover={(from, amount) => {
+          changeCurrent((m) => addCover(m, from, covering, amount))
+          setCovering(null)
         }}
       />
     ) : null
@@ -156,9 +179,6 @@ export default function App() {
     setOpenBucket(bucket)
     setScreen('bucket')
   }
-  /** Change this month's entry. */
-  const changeCurrent = (change: (entry: MonthEntry) => MonthEntry) =>
-    update((d) => ({ ...d, months: { ...d.months, [currentKey]: change(d.months[currentKey]) } }))
 
   switch (screen) {
     case 'welcome':
@@ -299,7 +319,7 @@ export default function App() {
               onLog={() => openLog()}
               onOpenBucket={showBucket}
             />
-            {logSheet}
+            {sheet}
           </>
         )
       }
@@ -321,7 +341,7 @@ export default function App() {
             onOpenBucket={showBucket}
             today={today}
           />
-          {logSheet}
+          {sheet}
         </>
       )
     }
@@ -335,11 +355,16 @@ export default function App() {
             recurring={data.recurring}
             onBack={() => setScreen('home')}
             onLog={openLog}
-            onSaveSpend={(spend) => changeCurrent((m) => updateSpend(m, spend))}
+            onSaveSpend={(spend) => {
+              const next = updateSpend(current, spend)
+              changeCurrent(() => next)
+              offerCover(next, spend.bucket)
+            }}
+            onCover={setCovering}
             onDeleteSpend={(id) => changeCurrent((m) => removeSpend(m, id))}
             onSetBill={(id, amount) => changeCurrent((m) => setBill(m, id, amount))}
           />
-          {logSheet}
+          {sheet}
         </>
       )
     }
