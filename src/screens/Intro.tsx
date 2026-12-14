@@ -2,9 +2,9 @@ import { PrimaryButton, Screen, StepHeader } from '../components/ui'
 
 const points = [
   { title: 'Tell Tally what you’ll take home', body: 'It splits your income into needs, savings and wants, with a dollar target for each.' },
-  { title: 'Plan once, check once', body: 'Set your targets when the month starts. At the end, see which ones you hit.' },
+  { title: 'Log as you go', body: 'Log what you spend in a few taps, and always see what’s left in each bucket.' },
   { title: 'Private by design', body: 'No bank login, no account. Everything stays on this phone.' },
-  { title: 'No judgement', body: 'Plain words, no red alarms. Just what happened, and a fresh start each month.' },
+  { title: 'No judgement', body: 'Plain words. If a bucket goes over, Tally helps you cover it, and every month starts fresh.' },
 ]
 
 /** What Tally is for, in four lines, before any questions. */

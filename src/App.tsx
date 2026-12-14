@@ -4,6 +4,7 @@ import { LogSpendSheet } from './components/LogSpendSheet'
 import { CoverSheet } from './components/CoverSheet'
 import { addCover, addSpend, bucketForLabel, dayKey, leftFor, quickLabels, removeSpend, setBill, updateSpend } from './lib/spends'
 import { BucketDetail } from './screens/BucketDetail'
+import { CloseFromLogs } from './screens/CloseFromLogs'
 import { needsBackupReminder } from './lib/backup'
 import { newId } from './lib/id'
 import { closedMonths } from './lib/history'
@@ -25,7 +26,7 @@ import { Welcome } from './screens/Welcome'
 import { useTally } from './state/useTally'
 import type { Tab } from './components/Tabs'
 
-type ScreenName = 'bucket' | 'welcome' | 'intro' | 'suggest' | 'split' | 'plan' | 'monthSplit' | 'bills' | 'home' | 'history' | 'settings' | 'checkin' | 'review' | 'closed'
+type ScreenName = 'bucket' | 'closeLogs' | 'welcome' | 'intro' | 'suggest' | 'split' | 'plan' | 'monthSplit' | 'bills' | 'home' | 'history' | 'settings' | 'checkin' | 'review' | 'closed'
 
 const starterBills = (): RecurringItem[] => [
   { id: newId(), name: 'Rent', kind: 'bill', amount: 0, varies: false },
@@ -297,6 +298,8 @@ export default function App() {
           ...d,
           months: { ...d.months, [checkInKey]: withCurrentBills(draftMonth(d, checkInKey), d.recurring) },
         }))
+        // A month logged as it went closes from its logs; older months use the line-item check-in.
+        if (data.months[checkInKey]?.tracking === 'logs') return setScreen('closeLogs')
         setCheckInStart('income')
         setFromReview(false)
         setScreen('checkin')
@@ -374,7 +377,7 @@ export default function App() {
           closed={closed}
           onOpenMonth={(month) => {
             setPastMonth(month)
-            setScreen('review')
+            setScreen(data.months[month]?.tracking === 'logs' ? 'closeLogs' : 'review')
           }}
           onTab={goTab}
         />
@@ -448,6 +451,28 @@ export default function App() {
             setClosedKey(entry.month)
             setScreen('closed')
           }}
+        />
+      )
+    }
+    case 'closeLogs': {
+      const entry = pastMonth ? data.months[pastMonth] : (draft ?? draftMonth(data, checkInKey))
+      const finish = () => {
+        if (pastMonth) return goTab('history')
+        update((d) => ({
+          ...d,
+          months: { ...d.months, [entry.month]: { ...(d.months[entry.month] ?? entry), closedAt: new Date().toISOString() } },
+        }))
+        setClosedKey(entry.month)
+        setScreen('closed')
+      }
+      return (
+        <CloseFromLogs
+          entry={entry}
+          recurring={data.recurring}
+          onChange={(next) => update((d) => ({ ...d, months: { ...d.months, [next.month]: next } }))}
+          alreadyClosed={pastMonth !== null}
+          onBack={() => (pastMonth ? goTab('history') : setScreen('home'))}
+          onClose={finish}
         />
       )
     }
