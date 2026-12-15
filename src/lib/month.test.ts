@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest'
 import { planFields } from './fixtures.test-helpers'
 import type { MonthEntry } from './budget'
-import { draftMonth, isPlanned, monthToClose, monthKey, monthName, previousMonthKey, withCurrentBills } from './month'
-import { emptyData } from './storage'
+import { draftMonth, isPlanned, monthToClose, monthKey, monthName, previousMonthKey, followBillChanges, withCurrentBills } from './month'
+import { emptyData, migrate } from './storage'
 
 const october: MonthEntry = {
   month: '2026-10',
@@ -103,5 +103,36 @@ describe('withCurrentBills', () => {
     const edited = { ...draft, bills: { ...draft.bills, rent: 125_000, oldBill: 500 } }
     const recurring = [...setup().recurring, { id: 'phone', name: 'Phone', kind: 'subscription' as const, amount: 4_500, varies: false }]
     expect(withCurrentBills(edited, recurring).bills).toEqual({ rent: 125_000, power: 9_000, gym: 3_000, phone: 4_500 })
+  })
+})
+
+describe('followBillChanges', () => {
+  const before = setup().recurring
+  const open = { ...draftMonth(setup(), '2026-12'), bills: { rent: 0, power: 9_000, gym: 3_000 }, confirmedBills: ['power'] }
+
+  it('sets aside the new amount when a bill changes in setup', () => {
+    const after = before.map((r) => (r.id === 'rent' ? { ...r, amount: 175_100 } : r))
+    expect(followBillChanges(open, before, after).bills.rent).toBe(175_100)
+  })
+
+  it('keeps a real amount already entered this month', () => {
+    const after = before.map((r) => (r.id === 'power' ? { ...r, amount: 8_400 } : r))
+    expect(followBillChanges(open, before, after).bills.power).toBe(9_000)
+  })
+
+  it('adds new bills at their amount and drops removed ones', () => {
+    const after = [...before.filter((r) => r.id !== 'gym'), { id: 'claude', name: 'Claude Pro', kind: 'subscription' as const, amount: 2_000, varies: false }]
+    expect(followBillChanges(open, before, after).bills).toEqual({ rent: 0, power: 9_000, claude: 2_000 })
+  })
+})
+
+describe('upgrading saved data to version 4', () => {
+  it('fills in $0 bills of an open logged month from setup', () => {
+    const data = setup()
+    const month = { ...draftMonth(data, '2026-12'), bills: { rent: 0, power: 0, gym: 2_500 }, confirmedBills: ['power'] }
+    const closed = { ...month, month: '2026-11', closedAt: '2026-12-01T00:00:00.000Z' }
+    const upgraded = migrate({ ...data, version: 3, months: { '2026-12': month, '2026-11': closed } })
+    expect(upgraded.months['2026-12'].bills).toEqual({ rent: 120_000, power: 0, gym: 2_500 })
+    expect(upgraded.months['2026-11'].bills.rent).toBe(0)
   })
 })

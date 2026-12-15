@@ -5,7 +5,7 @@ import { DEFAULT_SPLIT, type LeftoverRule, type MonthEntry, type RecurringItem, 
  * It carries a version number: when the shape changes, bump CURRENT_VERSION
  * and add a step to MIGRATIONS so people's saved months upgrade instead of breaking.
  */
-export const CURRENT_VERSION = 3
+export const CURRENT_VERSION = 4
 const STORAGE_KEY = 'tally'
 
 export interface TallyData {
@@ -72,6 +72,23 @@ const MIGRATIONS: Record<number, Migration> = {
       }
     }
     return { ...old, version: 3, months: upgraded }
+  },
+  // Version 4 (checkpoint 22): bills entered during setup weren't reaching the
+  // month that was already started, so they showed $0 set aside. Open months
+  // being logged take the setup amount for any bill still at $0 that you
+  // haven't entered a real amount for.
+  3: (old) => {
+    const recurring = (old.recurring ?? []) as RecurringItem[]
+    const months = old.months as Record<string, MonthEntry>
+    const upgraded: Record<string, MonthEntry> = {}
+    for (const [key, m] of Object.entries(months)) {
+      const fix = !m.closedAt && m.tracking === 'logs'
+      const confirmed = new Set(m.confirmedBills ?? [])
+      const bills = { ...m.bills }
+      if (fix) for (const r of recurring) if (bills[r.id] === 0 && r.amount > 0 && !confirmed.has(r.id)) bills[r.id] = r.amount
+      upgraded[key] = { ...m, bills }
+    }
+    return { ...old, version: 4, months: upgraded }
   },
 }
 
