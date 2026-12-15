@@ -40,7 +40,8 @@ const NAMED_NEEDS = ['rent', 'electricity', 'internet'] as const
 /** Starting amounts for "Help me choose", from bills already set up and last month's card. */
 function needsFromBills(recurring: RecurringItem[], last?: MonthEntry): NeedsAmounts {
   const find = (name: string) => recurring.find((r) => r.name.trim().toLowerCase() === name)
-  const other = recurring.filter((r) => !NAMED_NEEDS.some((n) => find(n) === r)).reduce((sum, r) => sum + r.amount, 0)
+  // Subscriptions are wants, so they don't count toward what needs cost.
+  const other = recurring.filter((r) => r.kind === 'bill' && !NAMED_NEEDS.some((n) => find(n) === r)).reduce((sum, r) => sum + r.amount, 0)
   return {
     rent: find('rent')?.amount ?? 0,
     electricity: find('electricity')?.amount ?? 0,
@@ -54,7 +55,7 @@ function needsFromBills(recurring: RecurringItem[], last?: MonthEntry): NeedsAmo
  * Save what was typed in "Help me choose" as bills, so the month is pre-filled:
  * rent, electricity and internet update (or are added). "Other needs" is only a
  * rough total for the suggestion. It isn't saved as a bill, because the bills
- * screen asks you to list those one by one (each subscription in its own place).
+ * screen asks you to list those one by one.
  */
 function billsFromNeeds(recurring: RecurringItem[], needs: NeedsAmounts): RecurringItem[] {
   const items = [...recurring]

@@ -122,7 +122,7 @@ function Group({
 
 export function SetupBills({ items, onChange, onBack, onDone, fromSettings = false, otherGuess = 0 }: Props) {
   const named = items.filter((i) => i.name.trim() !== '')
-  const others = items.filter((i) => i.kind === 'subscription' || !STARTERS.includes(i.name.trim().toLowerCase()))
+  const others = items.filter((i) => i.kind === 'bill' && !STARTERS.includes(i.name.trim().toLowerCase()))
   const othersTotal = others.reduce((sum, i) => sum + i.amount, 0)
   return (
     <Screen>
@@ -130,19 +130,19 @@ export function SetupBills({ items, onChange, onBack, onDone, fromSettings = fal
       <div className="flex flex-col gap-2">
         <h1 className="font-serif text-[30px] leading-[1.15] font-medium">Your monthly bills</h1>
         <p className="leading-normal text-ink-soft">
-          Add them once. Each month they're set aside in Needs for you, so you only fix what changed.
+          Add them once and they're set aside for you each month. Bills come out of Needs, subscriptions out of Wants. A subscription you really need, like a medical plan, goes under Bills.
         </p>
       </div>
       {otherGuess > 0 && (
         <p className="tabular rounded-[var(--radius-card)] bg-paper-deep px-4 py-3 text-[15px] leading-normal" aria-live="polite">
           {othersTotal === 0
-            ? `You guessed about ${formatCents(otherGuess)} for other needs. List them below, like your phone or each subscription, so each one gets set aside.`
+            ? `You guessed about ${formatCents(otherGuess)} for other needs. List them under Bills, like your phone or insurance, so each one gets set aside.`
             : `${formatCents(othersTotal)} listed of the ${formatCents(otherGuess)} you guessed for other needs.`}
         </p>
       )}
-      <Group title="Bills" kind="bill" items={items.filter((i) => i.kind === 'bill')} all={items} onChange={onChange} />
+      <Group title="Bills · Needs" kind="bill" items={items.filter((i) => i.kind === 'bill')} all={items} onChange={onChange} />
       <Group
-        title="Subscriptions"
+        title="Subscriptions · Wants"
         kind="subscription"
         items={items.filter((i) => i.kind === 'subscription')}
         all={items}

@@ -7,6 +7,8 @@ import { PrimaryButton } from './ui'
 
 interface Props {
   item: RecurringItem
+  /** The bucket it's set aside in, "Needs" or "Wants". */
+  bucketName: string
   /** This month's amount for the bill. */
   amount: Cents
   month: string
@@ -15,7 +17,7 @@ interface Props {
 }
 
 /** Correct one bill for this month, such as when an estimated bill arrives. */
-export function EditBillSheet({ item, amount, month, onSave, onClose }: Props) {
+export function EditBillSheet({ item, bucketName, amount, month, onSave, onClose }: Props) {
   const [value, setValue] = useState(amount)
   const diff = value - amount
   return (
@@ -34,7 +36,7 @@ export function EditBillSheet({ item, amount, month, onSave, onClose }: Props) {
           hint={item.varies ? `Your estimate was ${formatCents(amount)}. Enter the real amount once the bill comes.` : 'Only changes this month.'}
         />
         <p className="tabular min-h-6 text-center text-[15px]" aria-live="polite">
-          {diff === 0 ? '' : diff < 0 ? `Needs gets ${formatCents(-diff)} back.` : `Needs has ${formatCents(diff)} less to spend.`}
+          {diff === 0 ? '' : diff < 0 ? `${bucketName} gets ${formatCents(-diff)} back.` : `${bucketName} has ${formatCents(diff)} less to spend.`}
         </p>
         <PrimaryButton type="submit">Save</PrimaryButton>
       </form>

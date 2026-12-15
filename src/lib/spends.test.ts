@@ -156,7 +156,7 @@ describe('logging a set-aside bill as paid', () => {
 
   it('goes back to set aside when the spend is removed', () => {
     const m = payBill(december(), rent, 150_000, '2026-12-01')
-    expect(reservedBills(removeSpend(m, m.spends[0].id))).toBe(164_000)
+    expect(reservedBills(removeSpend(m, m.spends[0].id)).needs).toBe(164_000)
   })
 
   it('finds the bill a Needs spend is paying by its name, once', () => {
@@ -164,5 +164,46 @@ describe('logging a set-aside bill as paid', () => {
     expect(billForSpend(m, [rent, power], { label: ' rent ', bucket: 'needs' })).toBe(rent)
     expect(billForSpend(m, [rent, power], { label: 'Rent', bucket: 'wants' })).toBeUndefined()
     expect(billForSpend(payBill(m, rent, 150_000, '2026-12-01'), [rent], { label: 'Rent', bucket: 'needs' })).toBeUndefined()
+  })
+})
+
+describe('subscriptions count as Wants', () => {
+  const spotify = { id: 'spotify', name: 'Spotify', kind: 'subscription' as const, amount: 1_200, varies: false }
+  const withSpotify = (): MonthEntry => ({ ...december(), bills: { ...december().bills, spotify: 1_200 }, wantBills: ['spotify'] })
+
+  it('sets a subscription aside in Wants, not Needs', () => {
+    const left = leftFor(withSpotify())
+    expect(left.needs.reserved).toBe(164_000)
+    expect(left.wants).toMatchObject({ reserved: 1_200, left: 98_800 })
+  })
+
+  it('logs a paid subscription as a Wants spend, counted once at month end', () => {
+    const m = payBill(withSpotify(), spotify, 1_200, '2026-12-05')
+    expect(m.spends[0]).toMatchObject({ bucket: 'wants', billId: 'spotify' })
+    expect(leftFor(m).wants).toMatchObject({ reserved: 0, spent: 1_200, left: 98_800 })
+    expect(checkMonth(m).buckets.find((b) => b.bucket === 'wants')!.actual).toBe(1_200)
+  })
+
+  it('matches a subscription logged the long way only in Wants', () => {
+    expect(billForSpend(withSpotify(), [spotify], { label: 'Spotify', bucket: 'wants' })).toBe(spotify)
+    expect(billForSpend(withSpotify(), [spotify], { label: 'Spotify', bucket: 'needs' })).toBeUndefined()
+  })
+})
+
+describe('upgrading saved data to version 5', () => {
+  it('moves subscriptions to Wants in open months only', () => {
+    const recurring = [
+      { id: 'rent', name: 'Rent', kind: 'bill', amount: 150_000, varies: false },
+      { id: 'spotify', name: 'Spotify', kind: 'subscription', amount: 1_200, varies: false },
+    ]
+    const paid = { id: 's1', amount: 1_200, label: 'Spotify', bucket: 'needs', day: '2026-12-05', billId: 'spotify' }
+    const open = { ...december(), bills: { rent: 150_000, spotify: 1_200 }, spends: [paid] }
+    const closed = { ...december(), month: '2026-11', bills: { rent: 150_000, spotify: 1_200 }, closedAt: '2026-12-01T00:00:00.000Z' }
+    const data = migrate({ ...emptyData(), version: 4, recurring, months: { '2026-12': open, '2026-11': closed } })
+    expect(data.version).toBe(CURRENT_VERSION)
+    expect(data.months['2026-12'].wantBills).toEqual(['spotify'])
+    expect(data.months['2026-12'].spends[0].bucket).toBe('wants')
+    expect(data.months['2026-11'].wantBills).toBeUndefined()
+    expect(checkMonth(data.months['2026-11']).buckets[0].actual).toBe(151_200)
   })
 })

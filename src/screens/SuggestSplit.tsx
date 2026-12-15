@@ -11,7 +11,7 @@ const FIELDS = [
   { key: 'rent', label: 'Rent', hint: undefined },
   { key: 'electricity', label: 'Electricity', hint: undefined },
   { key: 'internet', label: 'Internet', hint: undefined },
-  { key: 'other', label: 'Other needs', hint: 'Phone, insurance, subscriptions, car payment.' },
+  { key: 'other', label: 'Other needs', hint: 'Phone, insurance, car payment. Subscriptions are wants.' },
   { key: 'card', label: 'Expected credit card bill', hint: 'Groceries, gas and other everyday needs you put on the card.' },
 ] as const
 

@@ -1,4 +1,4 @@
-import type { MonthEntry, RecurringItem } from './budget'
+import { wantIds, type MonthEntry, type RecurringItem } from './budget'
 import type { TallyData } from './storage'
 
 /** "2026-11" for November 2026. */
@@ -74,6 +74,7 @@ export function draftMonth(data: TallyData, key: string): MonthEntry {
     spends: [],
     covers: [],
     tracking: 'logs',
+    wantBills: wantIds(data.recurring),
   }
 }
 
@@ -86,7 +87,7 @@ export function withCurrentBills(entry: MonthEntry, recurring: RecurringItem[]):
   recurring.forEach((item) => {
     bills[item.id] = entry.bills[item.id] ?? item.amount
   })
-  return { ...entry, bills }
+  return { ...entry, bills, wantBills: wantIds(recurring) }
 }
 
 /**
@@ -104,7 +105,7 @@ export function followBillChanges(entry: MonthEntry, before: RecurringItem[], af
     const changed = !old || old.amount !== item.amount
     bills[item.id] = current === undefined || (changed && !confirmed.has(item.id)) ? item.amount : current
   })
-  return { ...entry, bills }
+  return { ...entry, bills, wantBills: wantIds(after) }
 }
 
 /** Days left in the month, counting today. */

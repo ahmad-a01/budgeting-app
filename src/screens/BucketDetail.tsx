@@ -3,7 +3,7 @@ import { EditBillSheet } from '../components/EditBillSheet'
 import { EditSpendSheet } from '../components/EditSpendSheet'
 import { PayBillSheet } from '../components/PayBillSheet'
 import { Card, PrimaryButton, Screen } from '../components/ui'
-import type { Bucket, MonthEntry, RecurringItem, Spend } from '../lib/budget'
+import { billBucket, type Bucket, type MonthEntry, type RecurringItem, type Spend } from '../lib/budget'
 import { BUCKET_INFO } from '../lib/buckets'
 import { formatCents } from '../lib/money'
 import { monthName } from '../lib/month'
@@ -35,7 +35,9 @@ export function BucketDetail({ entry, bucket, recurring, onLog, onBack, onSaveSp
   const info = BUCKET_INFO.find((b) => b.key === bucket)!
   const b = leftFor(entry)[bucket]
   const spends = spendsIn(entry, bucket)
-  const allBills = bucket === 'needs' ? recurring.filter((r) => entry.bills[r.id] !== undefined) : []
+  const allBills = recurring.filter((r) => entry.bills[r.id] !== undefined && billBucket(entry, r.id) === bucket)
+  const setAsideTitle = bucket === 'wants' ? 'Set aside for subscriptions' : 'Set aside for bills'
+  const heldClass = bucket === 'wants' ? 'held-wants' : 'held'
   const bills = allBills.filter((r) => !isPaid(entry, r.id))
   const [editing, setEditing] = useState<Spend | null>(null)
   const [bill, setBill] = useState<RecurringItem | null>(null)
@@ -85,14 +87,14 @@ export function BucketDetail({ entry, bucket, recurring, onLog, onBack, onSaveSp
           </span>
         </h1>
         <div className="flex h-3 overflow-hidden rounded-full bg-line shadow-[inset_0_1px_2px_rgba(42,36,32,0.15)]">
-          {b.reserved > 0 && <div className="held" style={{ width: `${pct(b.reserved)}%` }} />}
+          {b.reserved > 0 && <div className={heldClass} style={{ width: `${pct(b.reserved)}%` }} />}
           <div className={over ? 'flex-1 bg-over' : info.color} style={over ? undefined : { width: `${pct(b.spent)}%` }} />
         </div>
         <div className="tabular flex flex-wrap gap-x-3.5 gap-y-1 text-[13px] text-ink-soft">
           {b.reserved > 0 && (
             <span className="flex items-center gap-1.5">
-              <span className="held size-2.5 rounded-[3px]" />
-              Bills {formatCents(b.reserved)}
+              <span className={`${heldClass} size-2.5 rounded-[3px]`} />
+              {bucket === 'wants' ? 'Subscriptions' : 'Bills'} {formatCents(b.reserved)}
             </span>
           )}
           <span className="flex items-center gap-1.5">
@@ -114,7 +116,7 @@ export function BucketDetail({ entry, bucket, recurring, onLog, onBack, onSaveSp
       {allBills.length > 0 && (
         <section className="flex flex-col gap-2">
           <div className="flex items-baseline justify-between">
-            <h2 className="font-serif text-[19px] font-medium">Set aside for bills</h2>
+            <h2 className="font-serif text-[19px] font-medium">{setAsideTitle}</h2>
             {bills.length > 0 && <span className="text-[13px] text-ink-soft">Paid one? Log it</span>}
           </div>
           {justPaid && (
@@ -126,7 +128,7 @@ export function BucketDetail({ entry, bucket, recurring, onLog, onBack, onSaveSp
             </p>
           )}
           {bills.length === 0 ? (
-            <p className="rounded-[var(--radius-card)] bg-paper-deep px-[18px] py-4 text-[15px] text-ink-soft">All your bills are paid for {month}.</p>
+            <p className="rounded-[var(--radius-card)] bg-paper-deep px-[18px] py-4 text-[15px] text-ink-soft">{bucket === 'wants' ? 'All your subscriptions are paid' : 'All your bills are paid'} for {month}.</p>
           ) : (
             <Card className="tabular px-[18px] py-1">
               <ul>
@@ -186,7 +188,7 @@ export function BucketDetail({ entry, bucket, recurring, onLog, onBack, onSaveSp
                       <span>{s.label}</span>
                       <span className="text-[13px] text-ink-soft">
                         {dayLabel(s.day)}
-                        {s.billId && ' · Bill paid'}
+                        {s.billId && (bucket === 'wants' ? ' · Subscription paid' : ' · Bill paid')}
                       </span>
                     </span>
                     <b>{formatCents(s.amount)}</b>
@@ -224,6 +226,7 @@ export function BucketDetail({ entry, bucket, recurring, onLog, onBack, onSaveSp
       {paying && (
         <PayBillSheet
           item={paying}
+          bucketName={info.name}
           amount={entry.bills[paying.id]}
           onClose={() => setPaying(null)}
           onPay={(amount) => {
@@ -235,6 +238,7 @@ export function BucketDetail({ entry, bucket, recurring, onLog, onBack, onSaveSp
       {bill && (
         <EditBillSheet
           item={bill}
+          bucketName={info.name}
           amount={entry.bills[bill.id]}
           month={month}
           onClose={() => setBill(null)}

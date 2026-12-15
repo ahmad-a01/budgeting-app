@@ -1,11 +1,11 @@
-import { DEFAULT_SPLIT, type LeftoverRule, type MonthEntry, type RecurringItem, type Split } from './budget'
+import { DEFAULT_SPLIT, wantIds, type LeftoverRule, type MonthEntry, type RecurringItem, type Split } from './budget'
 
 /**
  * Everything Tally knows lives in one object in the browser's localStorage.
  * It carries a version number: when the shape changes, bump CURRENT_VERSION
  * and add a step to MIGRATIONS so people's saved months upgrade instead of breaking.
  */
-export const CURRENT_VERSION = 4
+export const CURRENT_VERSION = 5
 const STORAGE_KEY = 'tally'
 
 export interface TallyData {
@@ -89,6 +89,24 @@ const MIGRATIONS: Record<number, Migration> = {
       upgraded[key] = { ...m, bills }
     }
     return { ...old, version: 4, months: upgraded }
+  },
+  // Version 5 (checkpoint 25): subscriptions count as Wants, not Needs. Open
+  // months move their subscriptions (and any already logged as paid) to
+  // Wants. Closed months keep them in Needs, so their results don't change.
+  4: (old) => {
+    const wants = wantIds((old.recurring ?? []) as RecurringItem[])
+    const months = old.months as Record<string, MonthEntry>
+    const upgraded: Record<string, MonthEntry> = {}
+    for (const [key, m] of Object.entries(months)) {
+      upgraded[key] = m.closedAt
+        ? m
+        : {
+            ...m,
+            wantBills: wants,
+            spends: (m.spends ?? []).map((s) => (s.billId && wants.includes(s.billId) ? { ...s, bucket: 'wants' as const } : s)),
+          }
+    }
+    return { ...old, version: 5, months: upgraded }
   },
 }
 
