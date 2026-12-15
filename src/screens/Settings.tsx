@@ -4,11 +4,16 @@ import { Tabs, type Tab } from '../components/Tabs'
 import { Card, Eyebrow, Screen, TextButton } from '../components/ui'
 import { backupAge, backupFileName } from '../lib/backup'
 import { formatCents } from '../lib/money'
+import { isPlanned, monthName } from '../lib/month'
 import { exportBackup, importBackup, type TallyData } from '../lib/storage'
 
 interface Props {
   data: TallyData
   today: Date
+  /** This calendar month, "2026-12". */
+  currentKey: string
+  /** Change this month's income and split. */
+  onEditMonth: () => void
   onEditSplit: () => void
   onEditBills: () => void
   onBackedUp: () => void
@@ -32,12 +37,15 @@ function Row({ title, detail, onClick, children }: { title: string; detail: stri
   )
 }
 
-export function Settings({ data, today, onEditSplit, onEditBills, onBackedUp, onRestore, onStartOver, onTab }: Props) {
+export function Settings({ data, today, currentKey, onEditMonth, onEditSplit, onEditBills, onBackedUp, onRestore, onStartOver, onTab }: Props) {
   const fileInput = useRef<HTMLInputElement>(null)
   const [message, setMessage] = useState<string | null>(null)
   const [confirmingReset, setConfirmingReset] = useState(false)
   const { split, leftoverRule } = data.settings
   const billsTotal = data.recurring.reduce((sum, r) => sum + r.amount, 0)
+  const month = monthName(currentKey)
+  const current = data.months[currentKey]
+  const planned = isPlanned(current) && !current.closedAt
 
   function saveCopy() {
     const blob = new Blob([exportBackup(data)], { type: 'application/json' })
@@ -64,6 +72,18 @@ export function Settings({ data, today, onEditSplit, onEditBills, onBackedUp, on
   return (
     <Screen>
       <h1 className="pt-1.5 font-serif text-[28px] leading-[1.15] font-medium">Settings</h1>
+
+      <Card className="flex flex-col px-[18px]">
+        <Row
+          title={planned ? `${month}'s income and split` : `Plan ${month}`}
+          detail={
+            planned
+              ? `${formatCents(current.income)} take-home · ${current.split.needs}/${current.split.future}/${current.split.wants}`
+              : 'Enter what you take home, and Tally splits it into targets'
+          }
+          onClick={onEditMonth}
+        />
+      </Card>
 
       <Card className="flex flex-col px-[18px]">
         <Row

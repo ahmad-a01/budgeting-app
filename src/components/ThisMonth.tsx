@@ -2,7 +2,7 @@ import type { Bucket, MonthEntry } from '../lib/budget'
 import { isPlanned, monthName } from '../lib/month'
 import { BucketCards } from './BucketCards'
 import { TargetsCard } from './TargetsCard'
-import { Card, PrimaryButton, TextButton } from './ui'
+import { Card, PrimaryButton } from './ui'
 
 interface Props {
   /** "2026-12" */
@@ -14,8 +14,8 @@ interface Props {
   onOpenBucket?: (bucket: Bucket) => void
 }
 
-/** The live month: three buckets with what's left, and a button to log a spend. */
-export function LiveMonth({ entry, onPlan, onLog, onOpenBucket }: { entry: MonthEntry; onPlan: () => void; onLog?: () => void; onOpenBucket?: (bucket: Bucket) => void }) {
+/** The live month: three buckets with what's left, and a button to log a spend. Income and split are changed in Settings. */
+export function LiveMonth({ entry, onLog, onOpenBucket }: { entry: MonthEntry; onLog?: () => void; onOpenBucket?: (bucket: Bucket) => void }) {
   return (
     <div className="flex flex-col gap-3.5">
       <BucketCards entry={entry} onOpen={onOpenBucket} />
@@ -27,11 +27,6 @@ export function LiveMonth({ entry, onPlan, onLog, onOpenBucket }: { entry: Month
           Log a spend
         </PrimaryButton>
       )}
-      <div className="-mt-1 flex justify-center">
-        <TextButton quiet onClick={onPlan}>
-          Change income or split
-        </TextButton>
-      </div>
     </div>
   )
 }
@@ -41,7 +36,7 @@ export function ThisMonth({ monthKey, entry, onPlan, onLog, onOpenBucket }: Prop
   if (isPlanned(entry)) {
     // Months closed the older way (typed-in line items), or already closed, show their targets.
     if (entry.tracking !== 'logs' || entry.closedAt) return <TargetsCard entry={entry} onEdit={onPlan} />
-    return <LiveMonth entry={entry} onPlan={onPlan} onLog={onLog} onOpenBucket={onOpenBucket} />
+    return <LiveMonth entry={entry} onLog={onLog} onOpenBucket={onOpenBucket} />
   }
   const month = monthName(monthKey)
   return (
