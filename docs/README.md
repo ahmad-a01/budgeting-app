@@ -34,7 +34,8 @@ These docs explain what was built at each checkpoint, why it was built that way,
 | 20 | Close the month from your logs | [20-close-from-logs.md](build-log/20-close-from-logs.md) | Merged |
 | 21 | Subscriptions in one place | [21-subscriptions-one-place.md](build-log/21-subscriptions-one-place.md) | Merged |
 | 22 | Bills set aside from the start | [22-bills-prefilled.md](build-log/22-bills-prefilled.md) | Merged |
-| 23 | Log a bill in one tap | [23-log-a-bill.md](build-log/23-log-a-bill.md) | In review |
+| 23 | Log a bill in one tap | [23-log-a-bill.md](build-log/23-log-a-bill.md) | Merged |
+| 24 | Tabs on home, plan changes in Settings | [24-tabs-everywhere.md](build-log/24-tabs-everywhere.md) | In review |
 
 ## A map of the code
 

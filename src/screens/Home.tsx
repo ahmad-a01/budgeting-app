@@ -1,6 +1,7 @@
 import { SplitBar } from '../components/SplitBar'
 import { TargetsCard } from '../components/TargetsCard'
 import { LiveMonth } from '../components/ThisMonth'
+import { Tabs, type Tab } from '../components/Tabs'
 import { Card, PrimaryButton, Screen, TextButton } from '../components/ui'
 import type { Bucket, MonthEntry, Split } from '../lib/budget'
 import { daysLeft, isPlanned, monthName } from '../lib/month'
@@ -15,7 +16,7 @@ interface Props {
   closeDue: boolean
   onPlan: () => void
   onCheckIn: () => void
-  onEditSetup: () => void
+  onTab: (tab: Tab) => void
   onLog: () => void
   onOpenBucket?: (bucket: Bucket) => void
   today: Date
@@ -26,7 +27,7 @@ interface Props {
  * the three targets to glance at while the month runs. After the first close,
  * the dashboard takes over.
  */
-export function Home({ split, currentKey, current, closeKey, closeDue, onPlan, onCheckIn, onEditSetup, onLog, onOpenBucket, today }: Props) {
+export function Home({ split, currentKey, current, closeKey, closeDue, onPlan, onCheckIn, onTab, onLog, onOpenBucket, today }: Props) {
   const month = monthName(currentKey)
   const planned = isPlanned(current)
 
@@ -58,7 +59,7 @@ export function Home({ split, currentKey, current, closeKey, closeDue, onPlan, o
           <p className="-mt-3 text-sm text-ink-soft">
             {daysLeft(today) === 1 ? 'Last day of the month' : `${daysLeft(today)} days left`}
           </p>
-          <LiveMonth entry={current} onPlan={onPlan} onLog={onLog} onOpenBucket={onOpenBucket} />
+          <LiveMonth entry={current} onLog={onLog} onOpenBucket={onOpenBucket} />
         </>
       ) : planned ? (
         <>
@@ -84,8 +85,8 @@ export function Home({ split, currentKey, current, closeKey, closeDue, onPlan, o
             </TextButton>
           </p>
         )}
-        <TextButton onClick={onEditSetup}>Change my usual split or bills</TextButton>
       </div>
+      <Tabs current="home" onChange={onTab} />
     </Screen>
   )
 }

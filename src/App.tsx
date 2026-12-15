@@ -240,9 +240,10 @@ export default function App() {
           onChange={(next) => update((d) => ({ ...d, months: { ...d.months, [next.month]: next } }))}
           onChangeSplit={() => setScreen('monthSplit')}
           onboarding={onboarding}
-          onBack={() => setScreen(onboarding ? 'intro' : 'home')}
+          onBack={() => setScreen(onboarding ? 'intro' : fromSettings ? 'settings' : 'home')}
           onDone={() => {
             if (onboarding) return setScreen('split')
+            const back = fromSettings ? 'settings' : 'home'
             update((d) => ({
               ...d,
               months: {
@@ -250,7 +251,7 @@ export default function App() {
                 [currentKey]: { ...d.months[currentKey], plannedAt: d.months[currentKey].plannedAt ?? new Date().toISOString() },
               },
             }))
-            setScreen('home')
+            setScreen(back)
           }}
         />
       )
@@ -345,10 +346,7 @@ export default function App() {
             closeDue={checkInDue}
             onPlan={() => openPlan()}
             onCheckIn={startCheckIn}
-            onEditSetup={() => {
-              setFromSettings(true)
-              setScreen('settings')
-            }}
+            onTab={goTab}
             onLog={() => openLog()}
             onOpenBucket={showBucket}
             today={today}
@@ -401,6 +399,11 @@ export default function App() {
         <Settings
           data={data}
           today={today}
+          currentKey={currentKey}
+          onEditMonth={() => {
+            setFromSettings(true)
+            openPlan()
+          }}
           onEditSplit={() => {
             setFromSettings(true)
             setScreen('split')
