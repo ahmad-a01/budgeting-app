@@ -89,6 +89,24 @@ export function withCurrentBills(entry: MonthEntry, recurring: RecurringItem[]):
   return { ...entry, bills }
 }
 
+/**
+ * Keep an open month in step when the bills in setup change, so what's set
+ * aside in Needs always matches what you entered. New bills are added,
+ * removed ones dropped, and a bill whose usual amount changed follows it,
+ * unless you already entered this month's real amount (then that stays).
+ */
+export function followBillChanges(entry: MonthEntry, before: RecurringItem[], after: RecurringItem[]): MonthEntry {
+  const confirmed = new Set(entry.confirmedBills ?? [])
+  const bills: Record<string, number> = {}
+  after.forEach((item) => {
+    const current = entry.bills[item.id]
+    const old = before.find((b) => b.id === item.id)
+    const changed = !old || old.amount !== item.amount
+    bills[item.id] = current === undefined || (changed && !confirmed.has(item.id)) ? item.amount : current
+  })
+  return { ...entry, bills }
+}
+
 /** Days left in the month, counting today. */
 export function daysLeft(today: Date): number {
   const last = new Date(today.getFullYear(), today.getMonth() + 1, 0).getDate()

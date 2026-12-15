@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { actualFromItems, type MonthEntry } from './budget'
 import { planFields } from './fixtures.test-helpers'
 import { checkMonth, isHit, targetsFor, withLeftover } from './plan'
-import { migrate } from './storage'
+import { CURRENT_VERSION, migrate } from './storage'
 
 describe('targetsFor', () => {
   it('splits income into a dollar target per bucket', () => {
@@ -101,7 +101,7 @@ describe('upgrading saved data from version 1', () => {
       },
     }
     const data = migrate(v1)
-    expect(data.version).toBe(3)
+    expect(data.version).toBe(CURRENT_VERSION)
     expect(data.months['2026-11'].tracking).toBe('items')
     const nov = data.months['2026-11']
     expect(nov.split).toEqual({ needs: 50, future: 30, wants: 20 })

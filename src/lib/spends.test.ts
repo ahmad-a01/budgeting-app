@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import type { MonthEntry } from './budget'
 import { checkMonth } from './plan'
 import { addCover, addSpend, bucketForLabel, coverOptions, leftFor, quickLabels, removeSpend, setBill, updateSpend } from './spends'
-import { emptyData, migrate } from './storage'
+import { CURRENT_VERSION, emptyData, migrate } from './storage'
 
 /** Ahmad's example: $5,000 at 50/30/20, rent $1,500, internet $50, electricity estimated at $90. */
 function december(): MonthEntry {
@@ -126,7 +126,7 @@ describe('upgrading saved data to version 3', () => {
       },
     }
     const data = migrate(v2)
-    expect(data.version).toBe(3)
+    expect(data.version).toBe(CURRENT_VERSION)
     expect(data.months['2026-11']).toMatchObject({ tracking: 'items', savings: 80_000, spends: [] })
     expect(data.months['2026-12']).toMatchObject({ tracking: 'logs', savings: 0, investments: 0, covers: [] })
   })

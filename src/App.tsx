@@ -8,7 +8,8 @@ import { CloseFromLogs } from './screens/CloseFromLogs'
 import { needsBackupReminder } from './lib/backup'
 import { newId } from './lib/id'
 import { closedMonths } from './lib/history'
-import { draftMonth, isPlanned, lastClosedBefore, monthKey, monthName, monthToClose, withCurrentBills } from './lib/month'
+import { draftMonth, followBillChanges, isPlanned, lastClosedBefore, monthKey, monthName, monthToClose, withCurrentBills } from './lib/month'
+import type { TallyData } from './lib/storage'
 import { emptyData, requestPersistence } from './lib/storage'
 import { SetupBills } from './screens/SetupBills'
 import { CheckIn } from './screens/CheckIn'
@@ -64,6 +65,16 @@ function billsFromNeeds(recurring: RecurringItem[], needs: NeedsAmounts): Recurr
     else if (needs[key] > 0) items.push({ id: newId(), name: labels[key], kind: 'bill', amount: needs[key], varies: key === 'electricity' })
   }
   return items
+}
+
+/**
+ * Save new bills, and keep this month's set-aside amounts in step with them.
+ * Only an open month being logged follows; closed months keep what they had.
+ */
+function withRecurring(d: TallyData, key: string, recurring: RecurringItem[]): TallyData {
+  const month = d.months[key]
+  const follows = month && !month.closedAt && month.tracking === 'logs'
+  return { ...d, recurring, months: follows ? { ...d.months, [key]: followBillChanges(month, d.recurring, recurring) } : d.months }
 }
 
 export default function App() {
@@ -267,7 +278,7 @@ export default function App() {
           onUse={(split, needs) => {
             if (suggestFor === 'monthSplit') setMonthSplit(split)
             else setUsualSplit(split, data.settings.leftoverRule)
-            update((d) => ({ ...d, recurring: billsFromNeeds(d.recurring, needs) }))
+            update((d) => withRecurring(d, currentKey, billsFromNeeds(d.recurring, needs)))
             setOtherGuess(needs.other)
             setScreen(suggestFor)
           }}
@@ -278,14 +289,7 @@ export default function App() {
       return (
         <SetupBills
           items={data.recurring}
-          onChange={(recurring) =>
-            update((d) => {
-              // A month being logged follows changes to the bills, so Needs stays right.
-              const month = d.months[currentKey]
-              const months = month && !month.closedAt && month.tracking === 'logs' ? { ...d.months, [currentKey]: withCurrentBills(month, recurring) } : d.months
-              return { ...d, recurring, months }
-            })
-          }
+          onChange={(recurring) => update((d) => withRecurring(d, currentKey, recurring))}
           fromSettings={fromSettings}
           otherGuess={fromSettings ? 0 : otherGuess}
           onBack={() => setScreen(fromSettings ? 'settings' : 'split')}
