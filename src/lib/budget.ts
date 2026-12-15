@@ -20,7 +20,7 @@ export const DEFAULT_SPLIT: Split = PRESETS['60/30/10']
 /** Where money left over at the end of the month goes. */
 export type LeftoverRule = 'wants' | 'savings'
 
-/** A recurring line item set up once and pre-filled each month (rent, a subscription). */
+/** A recurring line item set up once and pre-filled each month (rent, a subscription). Bills are needs; subscriptions are wants. */
 export interface RecurringItem {
   id: string
   name: string
@@ -76,7 +76,7 @@ export interface MonthEntry {
   /** Where money left over goes when the month closes. */
   leftoverTo: LeftoverRule
   /* The line items, entered at the end of the month. They add up into the
-     actual bucket totals (see actualFromItems). Subscriptions and bills are always needs. */
+     actual bucket totals (see actualFromItems). Bills are needs; subscriptions are wants (see wantBills). */
   /** Amount per recurring item id for this month. */
   bills: Record<string, Cents>
   /** The full credit card payoff (groceries, gas, takeout...). */
@@ -95,6 +95,22 @@ export interface MonthEntry {
   tracking: Tracking
   /** Bills whose real amount was entered this month, so they're no longer an estimate. */
   confirmedBills?: string[]
+  /**
+   * Recurring items that count as Wants this month: the subscriptions (since
+   * checkpoint 25). Everything else in `bills` is Needs. Kept per month, so
+   * months closed when subscriptions were needs still add up the same way.
+   */
+  wantBills?: string[]
+}
+
+/** Which bucket one of this month's bills counts in. */
+export function billBucket(entry: Pick<MonthEntry, 'wantBills'>, id: string): Bucket {
+  return entry.wantBills?.includes(id) ? 'wants' : 'needs'
+}
+
+/** The ids of the recurring items that count as Wants: the subscriptions. */
+export function wantIds(recurring: RecurringItem[]): string[] {
+  return recurring.filter((r) => r.kind === 'subscription').map((r) => r.id)
 }
 
 /**
@@ -105,17 +121,18 @@ export interface MonthEntry {
  */
 export function actualFromItems(
   entry: Pick<MonthEntry, 'bills' | 'creditCard' | 'creditCardWants' | 'otherWants' | 'savings' | 'investments'> &
-    Partial<Pick<MonthEntry, 'spends'>>,
+    Partial<Pick<MonthEntry, 'spends' | 'wantBills'>>,
 ): Amounts {
   // A bill that was logged as paid counts once, as its logged spend.
   const paid = new Set((entry.spends ?? []).map((s) => s.billId))
-  const billsTotal = Object.entries(entry.bills).reduce((sum, [id, c]) => sum + (paid.has(id) ? 0 : c), 0)
+  const bills: Amounts = { needs: 0, future: 0, wants: 0 }
+  for (const [id, c] of Object.entries(entry.bills)) if (!paid.has(id)) bills[billBucket(entry, id)] += c
   const cardWants = Math.min(entry.creditCardWants, entry.creditCard)
   const logged = spentByBucket(entry.spends ?? [])
   return {
-    needs: billsTotal + entry.creditCard - cardWants + logged.needs,
+    needs: bills.needs + entry.creditCard - cardWants + logged.needs,
     future: entry.savings + entry.investments + logged.future,
-    wants: cardWants + entry.otherWants + logged.wants,
+    wants: bills.wants + cardWants + entry.otherWants + logged.wants,
   }
 }
 

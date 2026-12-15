@@ -19,7 +19,7 @@ function describe(b: BucketLeft): { big: string; word: string; line: string; ove
       : { big: formatCents(b.left), word: 'still to put away', line: b.spent > 0 ? `${formatCents(b.spent)} put away so far` : 'Nothing put away yet', over: false }
   }
   const parts = []
-  if (b.reserved > 0) parts.push(`${formatCents(b.reserved)} set aside for bills`)
+  if (b.reserved > 0) parts.push(`${formatCents(b.reserved)} set aside for ${b.bucket === 'wants' ? 'subscriptions' : 'bills'}`)
   parts.push(b.spent > 0 ? `${formatCents(b.spent)} spent` : 'Nothing spent yet')
   return over
     ? { big: `−${formatCents(-b.left)}`, word: 'over', line: parts.join(' · '), over: true }
@@ -42,7 +42,7 @@ function Bar({ b, color }: { b: BucketLeft; color: string }) {
   const pct = (c: number) => (b.target > 0 ? (c / b.target) * 100 : 0)
   return (
     <div className="flex h-2.5 overflow-hidden rounded-full bg-line shadow-[inset_0_1px_2px_rgba(42,36,32,0.15)]">
-      {b.reserved > 0 && <div className="held transition-[width] duration-500" style={{ width: `${pct(b.reserved)}%` }} />}
+      {b.reserved > 0 && <div className={`${b.bucket === 'wants' ? 'held-wants' : 'held'} transition-[width] duration-500`} style={{ width: `${pct(b.reserved)}%` }} />}
       <div className={`${color} transition-[width] duration-500`} style={{ width: `${pct(b.spent)}%` }} />
     </div>
   )

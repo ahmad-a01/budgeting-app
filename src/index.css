@@ -98,9 +98,12 @@ body {
   outline-offset: 2px;
 }
 
-/* Money set aside for bills: stripes of the needs colour, so "reserved" reads differently from "spent". */
+/* Money set aside for bills: stripes of the bucket's colour, so "reserved" reads differently from "spent". */
 .held {
   background: repeating-linear-gradient(135deg, var(--color-needs) 0 3px, #E0A88C 3px 7px);
+}
+.held-wants {
+  background: repeating-linear-gradient(135deg, var(--color-wants) 0 3px, #F3D59B 3px 7px);
 }
 
 /* Bottom sheets (the "Log a spend" panel) slide up from the bottom over a dimmed screen. */

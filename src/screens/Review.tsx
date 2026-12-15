@@ -1,5 +1,5 @@
 import { Card, PrimaryButton, Screen, StepHeader, TextButton } from '../components/ui'
-import { type Bucket, type LeftoverRule, type MonthEntry, type RecurringItem } from '../lib/budget'
+import { billBucket, type Bucket, type LeftoverRule, type MonthEntry, type RecurringItem } from '../lib/budget'
 import { BUCKET_INFO } from '../lib/buckets'
 import { bucketStatus } from '../lib/closing'
 import { formatCents } from '../lib/money'
@@ -70,6 +70,8 @@ export function Review({ entry, recurring, onChange, onEdit, onBack, onClose, al
   const cardWants = Math.min(entry.creditCardWants, entry.creditCard)
   const subs = recurring.filter((r) => r.kind === 'subscription')
   const subsTotal = subs.reduce((sum, r) => sum + (entry.bills[r.id] ?? 0), 0)
+  // Since checkpoint 25 subscriptions are wants; months closed before keep them in needs.
+  const subsAreWants = subs.some((r) => billBucket(entry, r.id) === 'wants')
   const by = (b: Bucket) => check.buckets.find((c) => c.bucket === b)!
 
   return (
@@ -95,7 +97,7 @@ export function Review({ entry, recurring, onChange, onEdit, onBack, onClose, al
           .map((r) => (
             <Line key={r.id} name={r.name} amount={entry.bills[r.id] ?? 0} />
           ))}
-        {subs.length > 0 && <Line name={`Subscriptions (${subs.length})`} amount={subsTotal} />}
+        {subs.length > 0 && !subsAreWants && <Line name={`Subscriptions (${subs.length})`} amount={subsTotal} />}
         <Line name="Credit card, needs part" amount={entry.creditCard - cardWants} />
 
         <div className="mt-1.5 h-px bg-line" />
@@ -105,6 +107,7 @@ export function Review({ entry, recurring, onChange, onEdit, onBack, onClose, al
 
         <div className="mt-1.5 h-px bg-line" />
         <Head check={by('wants')} onEdit={() => onEdit('card')} />
+        {subs.length > 0 && subsAreWants && <Line name={`Subscriptions (${subs.length})`} amount={subsTotal} />}
         <Line name="Credit card, fun part" amount={cardWants} />
         <Line name="Other wants" amount={entry.otherWants} />
       </Card>

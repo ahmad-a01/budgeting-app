@@ -1,4 +1,4 @@
-import { spentByBucket, type Bucket, type Cover, type MonthEntry, type RecurringItem, type Spend } from './budget'
+import { billBucket, spentByBucket, type Bucket, type Cover, type MonthEntry, type RecurringItem, type Spend } from './budget'
 import { newId } from './id'
 import type { Cents } from './money'
 import { BUCKETS, monthTargets } from './plan'
@@ -9,7 +9,7 @@ export interface BucketLeft {
   bucket: Bucket
   /** The bucket's target this month, after any covers. */
   target: Cents
-  /** Set aside up front for bills. Only Needs has these. */
+  /** Set aside up front: bills in Needs, subscriptions in Wants. */
   reserved: Cents
   /** Logged so far. For Savings, this is what's been put away. */
   spent: Cents
@@ -22,28 +22,32 @@ export function isPaid(entry: Pick<MonthEntry, 'spends'>, billId: string): boole
   return entry.spends.some((s) => s.billId === billId)
 }
 
-/** The bills still set aside in Needs this month: every bill not yet logged as paid. */
-export function reservedBills(entry: Pick<MonthEntry, 'bills' | 'spends'>): Cents {
-  return Object.entries(entry.bills).reduce((sum, [id, c]) => sum + (isPaid(entry, id) ? 0 : c), 0)
+/** What's still set aside this month, per bucket: every bill or subscription not yet logged as paid. */
+export function reservedBills(entry: Pick<MonthEntry, 'bills' | 'spends' | 'wantBills'>): Record<Bucket, Cents> {
+  const reserved: Record<Bucket, Cents> = { needs: 0, future: 0, wants: 0 }
+  for (const [id, c] of Object.entries(entry.bills)) if (!isPaid(entry, id)) reserved[billBucket(entry, id)] += c
+  return reserved
 }
 
 /**
- * Log a set-aside bill as paid: it becomes a Needs spend with the bill's
- * name, so its stripes turn solid. The amount paid becomes this month's
+ * Log a set-aside bill as paid: it becomes a spend in its bucket (Needs for a
+ * bill, Wants for a subscription) with its name, so its stripes turn solid. The amount paid becomes this month's
  * real amount for the bill, so an estimate stops being one.
  */
 export function payBill(entry: MonthEntry, item: RecurringItem, amount: Cents, day: string): MonthEntry {
-  return addSpend(setBill(entry, item.id, amount), { amount, label: item.name, bucket: 'needs', day, billId: item.id })
+  return addSpend(setBill(entry, item.id, amount), { amount, label: item.name, bucket: billBucket(entry, item.id), day, billId: item.id })
 }
 
 /**
- * The unpaid bill a new Needs spend is paying, if its label is the bill's
- * name ("Claude Pro"). Then logging it the long way doesn't count it twice.
+ * The unpaid bill a new spend is paying, if its label is the bill's name
+ * ("Spotify") and it's in the bill's bucket. Then logging it the long way
+ * doesn't count it twice.
  */
 export function billForSpend(entry: MonthEntry, recurring: RecurringItem[], spend: Pick<Spend, 'label' | 'bucket'>): RecurringItem | undefined {
-  if (spend.bucket !== 'needs') return undefined
   const name = spend.label.trim().toLowerCase()
-  return recurring.find((r) => r.name.trim().toLowerCase() === name && entry.bills[r.id] !== undefined && !isPaid(entry, r.id))
+  return recurring.find(
+    (r) => r.name.trim().toLowerCase() === name && entry.bills[r.id] !== undefined && billBucket(entry, r.id) === spend.bucket && !isPaid(entry, r.id),
+  )
 }
 
 /**
@@ -57,7 +61,7 @@ export function leftFor(entry: MonthEntry): Record<Bucket, BucketLeft> {
   const reserved = reservedBills(entry)
   const result = {} as Record<Bucket, BucketLeft>
   for (const bucket of BUCKETS) {
-    const r = bucket === 'needs' ? reserved : 0
+    const r = reserved[bucket]
     result[bucket] = { bucket, target: targets[bucket], reserved: r, spent: spent[bucket], left: targets[bucket] - r - spent[bucket] }
   }
   return result
