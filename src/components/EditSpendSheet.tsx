@@ -15,7 +15,7 @@ interface Props {
   onClose: () => void
 }
 
-/** Change any part of a logged spend, or delete it. */
+/** Change any part of a logged spend, or delete it. A paid bill can be moved back to set aside instead. */
 export function EditSpendSheet({ entry, spend, onSave, onDelete, onClose }: Props) {
   const labelId = useId()
   const dayId = useId()
@@ -71,26 +71,28 @@ export function EditSpendSheet({ entry, spend, onSave, onDelete, onClose }: Prop
             className="h-[52px] rounded-[14px] border border-line bg-card px-4 text-[17px] outline-none focus:border-ink"
           />
         </div>
-        <fieldset className="flex flex-col">
-          <legend className="mb-2 text-[13px] tracking-[0.12em] text-ink-soft uppercase">Bucket</legend>
-          <div className="grid grid-cols-3 gap-2">
-            {BUCKET_INFO.map((b) => {
-              const on = draft.bucket === b.key
-              return (
-                <button
-                  key={b.key}
-                  type="button"
-                  aria-pressed={on}
-                  onClick={() => set({ bucket: b.key as Bucket })}
-                  className={`h-12 rounded-[14px] bg-card text-[15px] ${on ? 'border-2 font-semibold' : 'border border-line'}`}
-                  style={on ? { borderColor: `var(--color-${b.key})` } : undefined}
-                >
-                  {b.name}
-                </button>
-              )
-            })}
-          </div>
-        </fieldset>
+        {!spend.billId && (
+          <fieldset className="flex flex-col">
+            <legend className="mb-2 text-[13px] tracking-[0.12em] text-ink-soft uppercase">Bucket</legend>
+            <div className="grid grid-cols-3 gap-2">
+              {BUCKET_INFO.map((b) => {
+                const on = draft.bucket === b.key
+                return (
+                  <button
+                    key={b.key}
+                    type="button"
+                    aria-pressed={on}
+                    onClick={() => set({ bucket: b.key as Bucket })}
+                    className={`h-12 rounded-[14px] bg-card text-[15px] ${on ? 'border-2 font-semibold' : 'border border-line'}`}
+                    style={on ? { borderColor: `var(--color-${b.key})` } : undefined}
+                  >
+                    {b.name}
+                  </button>
+                )
+              })}
+            </div>
+          </fieldset>
+        )}
         <p className="tabular text-center text-sm text-ink-soft" aria-live="polite">
           {result}
         </p>
@@ -102,7 +104,13 @@ export function EditSpendSheet({ entry, spend, onSave, onDelete, onClose }: Prop
           onClick={() => (confirming ? onDelete(spend.id) : setConfirming(true))}
           className="-mt-2 min-h-11 self-center text-[15px] font-semibold text-over"
         >
-          {confirming ? `Yes, delete ${formatCents(spend.amount)} ${spend.label}` : 'Delete this spend'}
+          {spend.billId
+            ? confirming
+              ? `Yes, set ${spend.label} aside again`
+              : 'Not paid yet? Move back to set aside'
+            : confirming
+              ? `Yes, delete ${formatCents(spend.amount)} ${spend.label}`
+              : 'Delete this spend'}
         </button>
       </form>
     </Sheet>

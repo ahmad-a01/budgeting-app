@@ -17,9 +17,33 @@ export interface BucketLeft {
   left: Cents
 }
 
-/** The bills set aside in Needs this month. */
-export function reservedBills(entry: Pick<MonthEntry, 'bills'>): Cents {
-  return Object.values(entry.bills).reduce((sum, c) => sum + c, 0)
+/** True once a bill has been logged as paid this month. */
+export function isPaid(entry: Pick<MonthEntry, 'spends'>, billId: string): boolean {
+  return entry.spends.some((s) => s.billId === billId)
+}
+
+/** The bills still set aside in Needs this month: every bill not yet logged as paid. */
+export function reservedBills(entry: Pick<MonthEntry, 'bills' | 'spends'>): Cents {
+  return Object.entries(entry.bills).reduce((sum, [id, c]) => sum + (isPaid(entry, id) ? 0 : c), 0)
+}
+
+/**
+ * Log a set-aside bill as paid: it becomes a Needs spend with the bill's
+ * name, so its stripes turn solid. The amount paid becomes this month's
+ * real amount for the bill, so an estimate stops being one.
+ */
+export function payBill(entry: MonthEntry, item: RecurringItem, amount: Cents, day: string): MonthEntry {
+  return addSpend(setBill(entry, item.id, amount), { amount, label: item.name, bucket: 'needs', day, billId: item.id })
+}
+
+/**
+ * The unpaid bill a new Needs spend is paying, if its label is the bill's
+ * name ("Claude Pro"). Then logging it the long way doesn't count it twice.
+ */
+export function billForSpend(entry: MonthEntry, recurring: RecurringItem[], spend: Pick<Spend, 'label' | 'bucket'>): RecurringItem | undefined {
+  if (spend.bucket !== 'needs') return undefined
+  const name = spend.label.trim().toLowerCase()
+  return recurring.find((r) => r.name.trim().toLowerCase() === name && entry.bills[r.id] !== undefined && !isPaid(entry, r.id))
 }
 
 /**
@@ -102,6 +126,7 @@ function allSpends(data: TallyData): Spend[] {
   return Object.values(data.months)
     .sort((a, b) => b.month.localeCompare(a.month))
     .flatMap((m) => m.spends ?? [])
+    .filter((s) => !s.billId)
 }
 
 /**

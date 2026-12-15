@@ -7,7 +7,7 @@ import { bucketStatus } from '../lib/closing'
 import { formatCents } from '../lib/money'
 import { monthName } from '../lib/month'
 import { checkMonth } from '../lib/plan'
-import { isEstimate, setBill } from '../lib/spends'
+import { isEstimate, isPaid, setBill } from '../lib/spends'
 
 interface Props {
   entry: MonthEntry
@@ -29,7 +29,7 @@ export function CloseFromLogs({ entry, recurring, onChange, onBack, onClose, alr
   const check = checkMonth(entry)
   // Which bills to ask about is fixed when the screen opens, so a question doesn't vanish mid-typing.
   const [estimates] = useState(() =>
-    recurring.filter((r) => entry.bills[r.id] !== undefined && isEstimate(entry, r)).map((item) => ({ item, guess: entry.bills[item.id] })),
+    recurring.filter((r) => entry.bills[r.id] !== undefined && isEstimate(entry, r) && !isPaid(entry, r.id)).map((item) => ({ item, guess: entry.bills[item.id] })),
   )
   const [editIncome, setEditIncome] = useState(false)
 

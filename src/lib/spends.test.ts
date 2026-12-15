@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import type { MonthEntry } from './budget'
 import { checkMonth } from './plan'
-import { addCover, addSpend, bucketForLabel, coverOptions, leftFor, quickLabels, removeSpend, setBill, updateSpend } from './spends'
+import { addCover, addSpend, billForSpend, bucketForLabel, coverOptions, isPaid, leftFor, payBill, quickLabels, removeSpend, reservedBills, setBill, updateSpend } from './spends'
 import { CURRENT_VERSION, emptyData, migrate } from './storage'
 
 /** Ahmad's example: $5,000 at 50/30/20, rent $1,500, internet $50, electricity estimated at $90. */
@@ -129,5 +129,40 @@ describe('upgrading saved data to version 3', () => {
     expect(data.version).toBe(CURRENT_VERSION)
     expect(data.months['2026-11']).toMatchObject({ tracking: 'items', savings: 80_000, spends: [] })
     expect(data.months['2026-12']).toMatchObject({ tracking: 'logs', savings: 0, investments: 0, covers: [] })
+  })
+})
+
+describe('logging a set-aside bill as paid', () => {
+  const rent = { id: 'rent', name: 'Rent', kind: 'bill' as const, amount: 150_000, varies: false }
+  const power = { id: 'power', name: 'Electricity', kind: 'bill' as const, amount: 9_000, varies: true }
+
+  it('turns the reservation into a spend, so what is left stays the same', () => {
+    const m = payBill(december(), rent, 150_000, '2026-12-01')
+    expect(isPaid(m, 'rent')).toBe(true)
+    expect(leftFor(m).needs).toMatchObject({ reserved: 14_000, spent: 150_000, left: 86_000 })
+    expect(m.spends[0]).toMatchObject({ label: 'Rent', bucket: 'needs', billId: 'rent' })
+  })
+
+  it('counts a paid bill once when the month closes', () => {
+    const m = payBill(december(), rent, 150_000, '2026-12-01')
+    expect(checkMonth(m).buckets[0].actual).toBe(164_000)
+  })
+
+  it('uses the real amount of an estimate and stops calling it one', () => {
+    const m = payBill(december(), power, 8_400, '2026-12-14')
+    expect(leftFor(m).needs.left).toBe(86_600)
+    expect(m.confirmedBills).toContain('power')
+  })
+
+  it('goes back to set aside when the spend is removed', () => {
+    const m = payBill(december(), rent, 150_000, '2026-12-01')
+    expect(reservedBills(removeSpend(m, m.spends[0].id))).toBe(164_000)
+  })
+
+  it('finds the bill a Needs spend is paying by its name, once', () => {
+    const m = december()
+    expect(billForSpend(m, [rent, power], { label: ' rent ', bucket: 'needs' })).toBe(rent)
+    expect(billForSpend(m, [rent, power], { label: 'Rent', bucket: 'wants' })).toBeUndefined()
+    expect(billForSpend(payBill(m, rent, 150_000, '2026-12-01'), [rent], { label: 'Rent', bucket: 'needs' })).toBeUndefined()
   })
 })

@@ -1,12 +1,13 @@
 import { useState } from 'react'
 import { EditBillSheet } from '../components/EditBillSheet'
 import { EditSpendSheet } from '../components/EditSpendSheet'
+import { PayBillSheet } from '../components/PayBillSheet'
 import { Card, PrimaryButton, Screen } from '../components/ui'
 import type { Bucket, MonthEntry, RecurringItem, Spend } from '../lib/budget'
 import { BUCKET_INFO } from '../lib/buckets'
 import { formatCents } from '../lib/money'
 import { monthName } from '../lib/month'
-import { dayLabel, isEstimate, leftFor, spendsIn } from '../lib/spends'
+import { dayLabel, isEstimate, isPaid, leftFor, spendsIn } from '../lib/spends'
 
 const nameOf = (b: Bucket) => BUCKET_INFO.find((i) => i.key === b)!.name
 
@@ -20,6 +21,8 @@ interface Props {
   onSaveSpend: (spend: Spend) => void
   onDeleteSpend: (id: string) => void
   onSetBill: (id: string, amount: number) => void
+  /** Log a set-aside bill as paid, for this amount. */
+  onPayBill: (item: RecurringItem, amount: number) => void
   /** Offer to cover a bucket that went over. */
   onCover: (bucket: Bucket) => void
 }
@@ -28,13 +31,27 @@ interface Props {
  * One bucket, opened up: what's left at the top, then where it went. For
  * Needs, the bills set aside come first, then everything logged.
  */
-export function BucketDetail({ entry, bucket, recurring, onLog, onBack, onSaveSpend, onDeleteSpend, onSetBill, onCover }: Props) {
+export function BucketDetail({ entry, bucket, recurring, onLog, onBack, onSaveSpend, onDeleteSpend, onSetBill, onPayBill, onCover }: Props) {
   const info = BUCKET_INFO.find((b) => b.key === bucket)!
   const b = leftFor(entry)[bucket]
   const spends = spendsIn(entry, bucket)
-  const bills = bucket === 'needs' ? recurring.filter((r) => entry.bills[r.id] !== undefined) : []
+  const allBills = bucket === 'needs' ? recurring.filter((r) => entry.bills[r.id] !== undefined) : []
+  const bills = allBills.filter((r) => !isPaid(entry, r.id))
   const [editing, setEditing] = useState<Spend | null>(null)
   const [bill, setBill] = useState<RecurringItem | null>(null)
+  /** An estimated bill being logged, to check the real amount first. */
+  const [paying, setPaying] = useState<RecurringItem | null>(null)
+  /** The bill just logged, so a stray tap can be undone. */
+  const [justPaid, setJustPaid] = useState<RecurringItem | null>(null)
+  const pay = (item: RecurringItem, amount: number) => {
+    onPayBill(item, amount)
+    setJustPaid(item)
+  }
+  const undo = () => {
+    const spend = justPaid && entry.spends.find((s) => s.billId === justPaid.id)
+    if (spend) onDeleteSpend(spend.id)
+    setJustPaid(null)
+  }
   const savings = bucket === 'future'
   const over = b.left < 0 && !savings
   const pct = (c: number) => (b.target > 0 ? Math.min((c / b.target) * 100, 100) : 0)
@@ -94,30 +111,59 @@ export function BucketDetail({ entry, bucket, recurring, onLog, onBack, onSaveSp
         )}
       </section>
 
-      {bills.length > 0 && (
+      {allBills.length > 0 && (
         <section className="flex flex-col gap-2">
-          <h2 className="font-serif text-[19px] font-medium">Set aside for bills</h2>
-          <Card className="tabular px-[18px] py-1">
-            <ul>
-              {bills.map((item) => {
-                const estimate = isEstimate(entry, item)
-                return (
-                  <li key={item.id} className="border-b border-line last:border-b-0">
-                    <button type="button" onClick={() => setBill(item)} className="flex min-h-12 w-full items-center justify-between gap-3 py-1.5 text-left">
-                      <span className="flex flex-col leading-tight">
-                        <span>
-                          {item.name}{' '}
-                          {estimate && <span className="rounded-full bg-paper-deep px-2 py-0.5 text-xs text-ink-soft">estimate</span>}
+          <div className="flex items-baseline justify-between">
+            <h2 className="font-serif text-[19px] font-medium">Set aside for bills</h2>
+            {bills.length > 0 && <span className="text-[13px] text-ink-soft">Paid one? Log it</span>}
+          </div>
+          {justPaid && (
+            <p className="flex items-center justify-between gap-3 rounded-[var(--radius-card)] bg-ink px-4 py-2 text-[15px] text-card" role="status">
+              <span>{justPaid.name} logged as paid.</span>
+              <button type="button" onClick={undo} className="min-h-10 font-semibold underline underline-offset-2">
+                Undo
+              </button>
+            </p>
+          )}
+          {bills.length === 0 ? (
+            <p className="rounded-[var(--radius-card)] bg-paper-deep px-[18px] py-4 text-[15px] text-ink-soft">All your bills are paid for {month}.</p>
+          ) : (
+            <Card className="tabular px-[18px] py-1">
+              <ul>
+                {bills.map((item) => {
+                  const estimate = isEstimate(entry, item)
+                  const amount = entry.bills[item.id]
+                  return (
+                    <li key={item.id} className="flex items-center gap-2 border-b border-line last:border-b-0">
+                      <button
+                        type="button"
+                        aria-label={`${item.name}, ${formatCents(amount)} set aside${estimate ? ', an estimate' : ''}. Change the amount`}
+                        onClick={() => setBill(item)}
+                        className="flex min-h-14 flex-1 items-center justify-between gap-3 py-1.5 text-left"
+                      >
+                        <span className="flex flex-col leading-tight">
+                          <span>
+                            {item.name}{' '}
+                            {estimate && <span className="rounded-full bg-paper-deep px-2 py-0.5 text-xs text-ink-soft">estimate</span>}
+                          </span>
+                          {estimate && <span className="text-[13px] font-semibold text-link">Update when the bill comes</span>}
                         </span>
-                        {estimate && <span className="text-[13px] font-semibold text-link">Update when the bill comes</span>}
-                      </span>
-                      <b>{formatCents(entry.bills[item.id])}</b>
-                    </button>
-                  </li>
-                )
-              })}
-            </ul>
-          </Card>
+                        <b>{formatCents(amount)}</b>
+                      </button>
+                      <button
+                        type="button"
+                        aria-label={`Log ${item.name} as paid`}
+                        onClick={() => (estimate ? setPaying(item) : pay(item, amount))}
+                        className="-mr-1 h-9 shrink-0 rounded-full border border-ink px-3.5 text-sm font-semibold"
+                      >
+                        Log it
+                      </button>
+                    </li>
+                  )
+                })}
+              </ul>
+            </Card>
+          )}
         </section>
       )}
 
@@ -138,7 +184,10 @@ export function BucketDetail({ entry, bucket, recurring, onLog, onBack, onSaveSp
                   <button type="button" onClick={() => setEditing(s)} className="flex min-h-14 w-full items-center justify-between gap-3 py-1.5 text-left">
                     <span className="flex flex-col leading-tight">
                       <span>{s.label}</span>
-                      <span className="text-[13px] text-ink-soft">{dayLabel(s.day)}</span>
+                      <span className="text-[13px] text-ink-soft">
+                        {dayLabel(s.day)}
+                        {s.billId && ' · Bill paid'}
+                      </span>
                     </span>
                     <b>{formatCents(s.amount)}</b>
                   </button>
@@ -169,6 +218,17 @@ export function BucketDetail({ entry, bucket, recurring, onLog, onBack, onSaveSp
           onDelete={(id) => {
             onDeleteSpend(id)
             setEditing(null)
+          }}
+        />
+      )}
+      {paying && (
+        <PayBillSheet
+          item={paying}
+          amount={entry.bills[paying.id]}
+          onClose={() => setPaying(null)}
+          onPay={(amount) => {
+            pay(paying, amount)
+            setPaying(null)
           }}
         />
       )}

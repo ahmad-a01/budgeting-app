@@ -2,7 +2,7 @@ import { useEffect, useState, type ReactNode } from 'react'
 import type { Bucket, LeftoverRule, MonthEntry, RecurringItem, Split } from './lib/budget'
 import { LogSpendSheet } from './components/LogSpendSheet'
 import { CoverSheet } from './components/CoverSheet'
-import { addCover, addSpend, bucketForLabel, dayKey, leftFor, quickLabels, removeSpend, setBill, updateSpend } from './lib/spends'
+import { addCover, addSpend, billForSpend, bucketForLabel, dayKey, leftFor, payBill, quickLabels, removeSpend, setBill, updateSpend } from './lib/spends'
 import { BucketDetail } from './screens/BucketDetail'
 import { CloseFromLogs } from './screens/CloseFromLogs'
 import { needsBackupReminder } from './lib/backup'
@@ -170,7 +170,9 @@ export default function App() {
         today={dayKey(today)}
         onClose={() => setLogging(null)}
         onLog={(spend) => {
-          const next = addSpend(current, spend)
+          // Logging a bill by its name pays the set-aside bill, so it isn't counted twice.
+          const bill = billForSpend(current, data.recurring, spend)
+          const next = bill ? payBill(current, bill, spend.amount, spend.day) : addSpend(current, spend)
           changeCurrent(() => next)
           setLogging(null)
           offerCover(next, spend.bucket)
@@ -373,6 +375,11 @@ export default function App() {
             onCover={setCovering}
             onDeleteSpend={(id) => changeCurrent((m) => removeSpend(m, id))}
             onSetBill={(id, amount) => changeCurrent((m) => setBill(m, id, amount))}
+            onPayBill={(item, amount) => {
+              const next = payBill(current, item, amount, dayKey(today))
+              changeCurrent(() => next)
+              offerCover(next, 'needs')
+            }}
           />
           {sheet}
         </>

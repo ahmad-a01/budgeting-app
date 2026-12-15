@@ -38,6 +38,8 @@ export interface Spend {
   bucket: Bucket
   /** The day it happened, "2026-12-13". */
   day: string
+  /** Set when this spend is a bill being paid: the set-aside bill it came from. */
+  billId?: string
 }
 
 /** Money moved from one bucket's target to another's, to cover going over. */
@@ -105,7 +107,9 @@ export function actualFromItems(
   entry: Pick<MonthEntry, 'bills' | 'creditCard' | 'creditCardWants' | 'otherWants' | 'savings' | 'investments'> &
     Partial<Pick<MonthEntry, 'spends'>>,
 ): Amounts {
-  const billsTotal = Object.values(entry.bills).reduce((sum, c) => sum + c, 0)
+  // A bill that was logged as paid counts once, as its logged spend.
+  const paid = new Set((entry.spends ?? []).map((s) => s.billId))
+  const billsTotal = Object.entries(entry.bills).reduce((sum, [id, c]) => sum + (paid.has(id) ? 0 : c), 0)
   const cardWants = Math.min(entry.creditCardWants, entry.creditCard)
   const logged = spentByBucket(entry.spends ?? [])
   return {
