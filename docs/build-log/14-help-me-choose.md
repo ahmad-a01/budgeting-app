@@ -43,7 +43,7 @@ If needs only take 35%, suggesting 35/45/20 looks impressive but leaves no slack
 
 ### What you type isn't wasted
 
-Rent, electricity and internet are saved as your bills (updated if they already exist), and other needs become an "Other needs" bill if you have no others. So the bills screen right after, and every month-end check, is already filled in. The card amount isn't saved as a bill because it changes every month.
+Rent, electricity and internet are saved as your bills (updated if they already exist), and other needs become an "Other needs" bill if you have no others (checkpoint 21 changed this: other needs are now listed one by one on the bills screen). So the bills screen right after, and every month-end check, is already filled in. The card amount isn't saved as a bill because it changes every month.
 
 ### Available wherever you choose a split
 

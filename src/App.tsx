@@ -50,20 +50,19 @@ function needsFromBills(recurring: RecurringItem[], last?: MonthEntry): NeedsAmo
 }
 
 /**
- * Save what was typed in "Help me choose" as bills, so closing the month is
- * pre-filled: rent, electricity and internet update (or are added), and other
- * needs become one "Other needs" bill if no other bills exist yet.
+ * Save what was typed in "Help me choose" as bills, so the month is pre-filled:
+ * rent, electricity and internet update (or are added). "Other needs" is only a
+ * rough total for the suggestion. It isn't saved as a bill, because the bills
+ * screen asks you to list those one by one (each subscription in its own place).
  */
 function billsFromNeeds(recurring: RecurringItem[], needs: NeedsAmounts): RecurringItem[] {
-  let items = [...recurring]
+  const items = [...recurring]
   const labels = { rent: 'Rent', electricity: 'Electricity', internet: 'Internet' }
   for (const key of NAMED_NEEDS) {
     const i = items.findIndex((r) => r.name.trim().toLowerCase() === key)
     if (i >= 0) items[i] = { ...items[i], amount: needs[key] }
     else if (needs[key] > 0) items.push({ id: newId(), name: labels[key], kind: 'bill', amount: needs[key], varies: key === 'electricity' })
   }
-  const hasOthers = items.some((r) => !NAMED_NEEDS.includes(r.name.trim().toLowerCase() as (typeof NAMED_NEEDS)[number]))
-  if (!hasOthers && needs.other > 0) items = [...items, { id: newId(), name: 'Other needs', kind: 'bill', amount: needs.other, varies: true }]
   return items
 }
 
@@ -84,6 +83,8 @@ export default function App() {
   const [onboarding, setOnboarding] = useState(false)
   /** Which split screen "Help me choose" was opened from, to return to it. */
   const [suggestFor, setSuggestFor] = useState<'split' | 'monthSplit'>('split')
+  /** The rough "other needs" total from "Help me choose", shown on the bills screen as a reminder to list them. */
+  const [otherGuess, setOtherGuess] = useState(0)
 
   /** "Log a spend" is open, optionally starting on one bucket. */
   const [logging, setLogging] = useState<{ bucket?: Bucket } | null>(null)
@@ -267,6 +268,7 @@ export default function App() {
             if (suggestFor === 'monthSplit') setMonthSplit(split)
             else setUsualSplit(split, data.settings.leftoverRule)
             update((d) => ({ ...d, recurring: billsFromNeeds(d.recurring, needs) }))
+            setOtherGuess(needs.other)
             setScreen(suggestFor)
           }}
         />
@@ -285,6 +287,7 @@ export default function App() {
             })
           }
           fromSettings={fromSettings}
+          otherGuess={fromSettings ? 0 : otherGuess}
           onBack={() => setScreen(fromSettings ? 'settings' : 'split')}
           onDone={() => {
             update((d) => ({ ...d, settings: { ...d.settings, setupDone: true } }))

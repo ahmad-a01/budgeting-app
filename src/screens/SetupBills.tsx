@@ -11,7 +11,12 @@ interface Props {
   onDone: () => void
   /** Opened from Settings: no setup progress, and the button says Save. */
   fromSettings?: boolean
+  /** The rough "other needs" total typed in "Help me choose", if any, as a reminder of what to list. */
+  otherGuess?: number
 }
+
+/** The starter bills, which the "other needs" guess doesn't cover. */
+const STARTERS = ['rent', 'electricity', 'internet']
 
 function BillRow({
   item,
@@ -115,17 +120,26 @@ function Group({
   )
 }
 
-export function SetupBills({ items, onChange, onBack, onDone, fromSettings = false }: Props) {
+export function SetupBills({ items, onChange, onBack, onDone, fromSettings = false, otherGuess = 0 }: Props) {
   const named = items.filter((i) => i.name.trim() !== '')
+  const others = items.filter((i) => i.kind === 'subscription' || !STARTERS.includes(i.name.trim().toLowerCase()))
+  const othersTotal = others.reduce((sum, i) => sum + i.amount, 0)
   return (
     <Screen>
       <StepHeader title={fromSettings ? 'Settings' : 'Setup'} step={fromSettings ? 1 : 3} total={fromSettings ? 1 : 3} onBack={onBack} />
       <div className="flex flex-col gap-2">
         <h1 className="font-serif text-[30px] leading-[1.15] font-medium">Your monthly bills</h1>
         <p className="leading-normal text-ink-soft">
-          Add them once. When you close a month they're filled in for you, so you only fix what changed. All of these count as needs.
+          Add them once. Each month they're set aside in Needs for you, so you only fix what changed.
         </p>
       </div>
+      {otherGuess > 0 && (
+        <p className="tabular rounded-[var(--radius-card)] bg-paper-deep px-4 py-3 text-[15px] leading-normal" aria-live="polite">
+          {othersTotal === 0
+            ? `You guessed about ${formatCents(otherGuess)} for other needs. List them below, like your phone or each subscription, so each one gets set aside.`
+            : `${formatCents(othersTotal)} listed of the ${formatCents(otherGuess)} you guessed for other needs.`}
+        </p>
+      )}
       <Group title="Bills" kind="bill" items={items.filter((i) => i.kind === 'bill')} all={items} onChange={onChange} />
       <Group
         title="Subscriptions"
