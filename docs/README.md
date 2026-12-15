@@ -31,7 +31,8 @@ These docs explain what was built at each checkpoint, why it was built that way,
 | 17 | What's left, live | [17-live-buckets.md](build-log/17-live-buckets.md) | Merged |
 | 18 | Inside a bucket | [18-inside-a-bucket.md](build-log/18-inside-a-bucket.md) | Merged |
 | 19 | Going over | [19-going-over.md](build-log/19-going-over.md) | Merged |
-| 20 | Close the month from your logs | [20-close-from-logs.md](build-log/20-close-from-logs.md) | In review |
+| 20 | Close the month from your logs | [20-close-from-logs.md](build-log/20-close-from-logs.md) | Merged |
+| 21 | Subscriptions in one place | [21-subscriptions-one-place.md](build-log/21-subscriptions-one-place.md) | In review |
 
 ## A map of the code
 
