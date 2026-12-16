@@ -23,7 +23,12 @@ interface Props {
   /** True when the month to close has ended, so it's time to close it. */
   checkInDue: boolean
   onCheckIn: () => void
+  /** True when a copy is due under the reminder setting. */
   backupDue: boolean
+  /** "never", "34 days ago": how old the last copy is. */
+  backupAge: string
+  onSaveCopy: () => void
+  onBackupLater: () => void
   onTab: (tab: Tab) => void
   onLog: () => void
   onOpenBucket?: (bucket: Bucket) => void
@@ -67,6 +72,28 @@ export function Dashboard(props: Props) {
           <PrimaryButton className="h-12" onClick={props.onCheckIn}>
             Close {monthName(checkInKey)}
           </PrimaryButton>
+        </Card>
+      )}
+
+      {props.backupDue && !checkInDue && (
+        <Card className="flex flex-col gap-3 p-[18px]">
+          <span className="leading-snug">
+            <b>Keep a copy of your budget</b>
+            <br />
+            <span className="text-sm text-ink-soft">
+              {props.backupAge === 'never'
+                ? "It lives only on this phone. A copy keeps it safe if you switch phones or clear your browser."
+                : `Your last copy was ${props.backupAge}. It only takes a second.`}
+            </span>
+          </span>
+          <div className="flex gap-2">
+            <button type="button" onClick={props.onSaveCopy} className="h-11 flex-1 rounded-xl border border-ink bg-card text-[15px] font-semibold">
+              Save a copy
+            </button>
+            <button type="button" onClick={props.onBackupLater} className="h-11 px-4 text-[15px] font-medium text-ink-soft">
+              Later
+            </button>
+          </div>
         </Card>
       )}
 
@@ -147,14 +174,6 @@ export function Dashboard(props: Props) {
           When {monthName(checkInKey)} ends, you'll check how it went.{' '}
           <TextButton inline onClick={props.onCheckIn}>
             Close it early
-          </TextButton>
-        </p>
-      )}
-      {props.backupDue && (
-        <p className="text-center text-sm text-ink-soft">
-          Your budget lives only on this phone.{' '}
-          <TextButton inline onClick={() => props.onTab('settings')}>
-            Save a copy
           </TextButton>
         </p>
       )}

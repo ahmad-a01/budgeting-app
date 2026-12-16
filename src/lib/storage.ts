@@ -5,9 +5,12 @@ import { DEFAULT_SPLIT, wantIds, type LeftoverRule, type MonthEntry, type Recurr
  * It carries a version number: when the shape changes, bump CURRENT_VERSION
  * and add a step to MIGRATIONS so people's saved months upgrade instead of breaking.
  */
-export const CURRENT_VERSION = 5
+export const CURRENT_VERSION = 6
 // Still 'tally', the app's first name, so data saved before the rename keeps loading.
 const STORAGE_KEY = 'tally'
+
+/** How often Home asks you to save a copy of your budget. */
+export type BackupReminder = 'monthly' | 'quarterly' | 'off'
 
 export interface TallyData {
   version: number
@@ -17,20 +20,25 @@ export interface TallyData {
     /** The default choice for leftover money when closing a month. */
     leftoverRule: LeftoverRule
     setupDone: boolean
+    /** How often to be reminded to save a copy. Monthly unless changed. */
+    backupReminder: BackupReminder
   }
   recurring: RecurringItem[]
   /** Keyed by month, "2026-11". */
   months: Record<string, MonthEntry>
   lastBackupAt: string | null
+  /** When "Later" was tapped on the save-a-copy reminder, to wait a week before asking again. */
+  backupLaterAt: string | null
 }
 
 export function emptyData(): TallyData {
   return {
     version: CURRENT_VERSION,
-    settings: { split: DEFAULT_SPLIT, leftoverRule: 'wants', setupDone: false },
+    settings: { split: DEFAULT_SPLIT, leftoverRule: 'wants', setupDone: false, backupReminder: 'monthly' },
     recurring: [],
     months: {},
     lastBackupAt: null,
+    backupLaterAt: null,
   }
 }
 
@@ -109,6 +117,13 @@ const MIGRATIONS: Record<number, Migration> = {
     }
     return { ...old, version: 5, months: upgraded }
   },
+  // Version 6 (checkpoint 30): a reminder to save a copy, monthly by default.
+  5: (old) => ({
+    ...old,
+    version: 6,
+    settings: { ...(old.settings as object), backupReminder: 'monthly' },
+    backupLaterAt: null,
+  }),
 }
 
 export function migrate(raw: unknown): TallyData {
