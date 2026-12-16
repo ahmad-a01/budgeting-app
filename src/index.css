@@ -216,6 +216,14 @@ h1:focus,
   animation-fill-mode: both;
 }
 
+/* A small badge settling into place, like the "Recommended" tag on a bucket. */
+@keyframes pop-in {
+  from { opacity: 0; transform: translateY(3px) scale(0.92); }
+}
+.pop-in {
+  animation: pop-in 220ms cubic-bezier(0.22, 0.61, 0.36, 1) both;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .confetti { display: none; }
   .stamp,
@@ -225,5 +233,6 @@ h1:focus,
   .rise,
   .grow-x,
   .slow-spin,
+  .pop-in,
   dialog.sheet[open] { animation: none; }
 }

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import type { MonthEntry } from './budget'
 import { checkMonth } from './plan'
-import { addCover, addSpend, billForSpend, bucketForLabel, coverOptions, isPaid, leftFor, payBill, quickLabels, removeSpend, reservedBills, setBill, updateSpend } from './spends'
+import { addCover, addSpend, billForSpend, bucketForLabel, coverOptions, recommendBucket, isPaid, leftFor, payBill, quickLabels, removeSpend, reservedBills, setBill, updateSpend } from './spends'
 import { CURRENT_VERSION, emptyData, migrate } from './storage'
 
 /** Ahmad's example: $5,000 at 50/30/20, rent $1,500, internet $50, electricity estimated at $90. */
@@ -109,6 +109,37 @@ describe('labels', () => {
     m = addSpend(m, { amount: 900, label: 'gym', bucket: 'wants', day: '2026-12-09' })
     data.months['2026-12'] = m
     expect(quickLabels(data)).toEqual(['gym', 'Groceries', 'Gas', 'Takeout'])
+  })
+
+  it('offers only labels for the bucket you are in', () => {
+    const data = emptyData()
+    data.months['2026-12'] = addSpend(december(), { amount: 900, label: 'Gym', bucket: 'wants', day: '2026-12-02' })
+    expect(quickLabels(data, 4, 'needs')).toEqual(['Groceries', 'Gas'])
+    expect(quickLabels(data, 4, 'wants')).toEqual(['Gym', 'Takeout', 'Coffee'])
+    expect(quickLabels(data, 4, 'future')).toEqual(['Emergency fund', 'Investing'])
+  })
+})
+
+describe('recommendBucket', () => {
+  it('recommends a bucket for anything typed', () => {
+    const data = emptyData()
+    expect(recommendBucket(data, 'Walgreens')).toBe('needs')
+    expect(recommendBucket(data, 'new sneakers')).toBe('wants')
+    expect(recommendBucket(data, 'put some in my HYSA')).toBe('future')
+    // Nothing known, no history: Wants, one tap to change.
+    expect(recommendBucket(data, 'Zorblax')).toBe('wants')
+    expect(recommendBucket(data, '')).toBeUndefined()
+  })
+
+  it('lets your own history win', () => {
+    const data = emptyData()
+    let m = addSpend(december(), { amount: 900, label: 'Coffee beans', bucket: 'needs', day: '2026-12-02' })
+    m = addSpend(m, { amount: 900, label: 'Zorblax', bucket: 'needs', day: '2026-12-03' })
+    data.months['2026-12'] = m
+    expect(recommendBucket(data, 'coffee beans')).toBe('needs')
+    expect(recommendBucket(data, 'Zorblax refill')).toBe('needs')
+    // Unknown text leans to where you log most.
+    expect(recommendBucket(data, 'Qwop')).toBe('needs')
   })
 })
 
