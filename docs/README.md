@@ -42,7 +42,8 @@ These docs explain what was built at each checkpoint, why it was built that way,
 | 26 | Tally becomes Sortwell | [26-sortwell.md](build-log/26-sortwell.md) | Merged |
 | 27 | A calmer welcome | [27-calmer-welcome.md](build-log/27-calmer-welcome.md) | Merged |
 | 28 | How it works, in three slides | [28-how-it-works.md](build-log/28-how-it-works.md) | Merged |
-| 29 | A daily pace | [29-daily-pace.md](build-log/29-daily-pace.md) | In review |
+| 29 | A daily pace | [29-daily-pace.md](build-log/29-daily-pace.md) | Merged |
+| 30 | Reminders to save a copy | [30-save-a-copy-reminders.md](build-log/30-save-a-copy-reminders.md) | In review |
 
 ## A map of the code
 

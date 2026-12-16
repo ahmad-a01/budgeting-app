@@ -2,10 +2,10 @@ import { useRef, useState, type ReactNode } from 'react'
 import { SplitBar } from '../components/SplitBar'
 import { Tabs, type Tab } from '../components/Tabs'
 import { Card, Eyebrow, Screen, TextButton } from '../components/ui'
-import { backupAge, backupFileName } from '../lib/backup'
+import { backupAge, downloadCopy } from '../lib/backup'
 import { formatCents } from '../lib/money'
 import { isPlanned, monthName } from '../lib/month'
-import { exportBackup, importBackup, type TallyData } from '../lib/storage'
+import { importBackup, type BackupReminder, type TallyData } from '../lib/storage'
 
 interface Props {
   data: TallyData
@@ -17,10 +17,17 @@ interface Props {
   onEditSplit: () => void
   onEditBills: () => void
   onBackedUp: () => void
+  onReminderChange: (reminder: BackupReminder) => void
   onRestore: (data: TallyData) => void
   onStartOver: () => void
   onTab: (tab: Tab) => void
 }
+
+const REMINDER_CHOICES: [BackupReminder, string][] = [
+  ['monthly', 'Monthly'],
+  ['quarterly', 'Quarterly'],
+  ['off', 'Off'],
+]
 
 function Row({ title, detail, onClick, children }: { title: string; detail: string; onClick: () => void; children?: ReactNode }) {
   return (
@@ -37,7 +44,7 @@ function Row({ title, detail, onClick, children }: { title: string; detail: stri
   )
 }
 
-export function Settings({ data, today, currentKey, onEditMonth, onEditSplit, onEditBills, onBackedUp, onRestore, onStartOver, onTab }: Props) {
+export function Settings({ data, today, currentKey, onEditMonth, onEditSplit, onEditBills, onBackedUp, onReminderChange, onRestore, onStartOver, onTab }: Props) {
   const fileInput = useRef<HTMLInputElement>(null)
   const [message, setMessage] = useState<string | null>(null)
   const [confirmingReset, setConfirmingReset] = useState(false)
@@ -48,14 +55,7 @@ export function Settings({ data, today, currentKey, onEditMonth, onEditSplit, on
   const planned = isPlanned(current) && !current.closedAt
 
   function saveCopy() {
-    const blob = new Blob([exportBackup(data)], { type: 'application/json' })
-    const url = URL.createObjectURL(blob)
-    const link = document.createElement('a')
-    link.href = url
-    link.download = backupFileName(today)
-    link.click()
-    // Safari needs a moment to start the download before the link is thrown away.
-    setTimeout(() => URL.revokeObjectURL(url), 1000)
+    downloadCopy(data, today)
     onBackedUp()
     setMessage('Copy saved. Keep it somewhere safe, like iCloud Drive or Google Drive.')
   }
@@ -112,6 +112,25 @@ export function Settings({ data, today, currentKey, onEditMonth, onEditSplit, on
           Save a copy
         </button>
         <TextButton onClick={() => fileInput.current?.click()}>Restore from a copy</TextButton>
+        <fieldset className="flex flex-col gap-2 border-t border-line pt-3">
+          <legend className="float-left mb-2 w-full text-sm font-semibold">Remind me to save a copy</legend>
+          <div className="flex gap-2">
+            {REMINDER_CHOICES.map(([value, label]) => {
+              const on = (data.settings.backupReminder ?? 'monthly') === value
+              return (
+                <button
+                  key={value}
+                  type="button"
+                  aria-pressed={on}
+                  onClick={() => onReminderChange(value)}
+                  className={`h-11 flex-1 rounded-xl border text-[15px] font-semibold ${on ? 'border-ink bg-ink text-card' : 'border-line bg-card text-ink'}`}
+                >
+                  {label}
+                </button>
+              )
+            })}
+          </div>
+        </fieldset>
         <input
           ref={fileInput}
           type="file"

@@ -5,7 +5,7 @@ import { CoverSheet } from './components/CoverSheet'
 import { addCover, addSpend, billForSpend, bucketForLabel, dayKey, leftFor, payBill, quickLabels, removeSpend, setBill, updateSpend } from './lib/spends'
 import { BucketDetail } from './screens/BucketDetail'
 import { CloseFromLogs } from './screens/CloseFromLogs'
-import { needsBackupReminder } from './lib/backup'
+import { backupAge, downloadCopy, needsBackupReminder } from './lib/backup'
 import { newId } from './lib/id'
 import { closedMonths } from './lib/history'
 import { draftMonth, followBillChanges, isPlanned, lastClosedBefore, monthKey, monthName, monthToClose, withCurrentBills } from './lib/month'
@@ -328,6 +328,12 @@ export default function App() {
               checkInDue={checkInDue}
               onCheckIn={startCheckIn}
               backupDue={needsBackupReminder(data, today)}
+              backupAge={backupAge(data.lastBackupAt, today)}
+              onSaveCopy={() => {
+                downloadCopy(data, today)
+                update((d) => ({ ...d, lastBackupAt: new Date().toISOString(), backupLaterAt: null }))
+              }}
+              onBackupLater={() => update((d) => ({ ...d, backupLaterAt: new Date().toISOString() }))}
               onTab={goTab}
               onLog={() => openLog()}
               onOpenBucket={showBucket}
@@ -412,7 +418,8 @@ export default function App() {
             setFromSettings(true)
             setScreen('bills')
           }}
-          onBackedUp={() => update((d) => ({ ...d, lastBackupAt: new Date().toISOString() }))}
+          onBackedUp={() => update((d) => ({ ...d, lastBackupAt: new Date().toISOString(), backupLaterAt: null }))}
+          onReminderChange={(backupReminder) => update((d) => ({ ...d, settings: { ...d.settings, backupReminder } }))}
           onRestore={(restored) => {
             replace(restored)
             setScreen(restored.settings.setupDone ? 'settings' : 'welcome')

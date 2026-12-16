@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { planFields } from './fixtures.test-helpers'
 import type { MonthEntry } from './budget'
 import { backupAge, backupFileName, needsBackupReminder } from './backup'
-import { emptyData } from './storage'
+import { emptyData, migrate } from './storage'
 
 const closedOn = (month: string, closedAt: string): MonthEntry => ({
   month,
@@ -23,20 +23,40 @@ describe('backup', () => {
     expect(backupFileName(today)).toBe('sortwell-backup-2026-12-06.json')
   })
 
-  it('waits until there are two closed months before nudging', () => {
-    const one = { ...emptyData(), months: { '2026-11': closedOn('2026-11', '2026-12-01T00:00:00Z') } }
-    expect(needsBackupReminder(one, today)).toBe(false)
-    const two = { ...one, months: { ...one.months, '2026-10': closedOn('2026-10', '2026-11-01T00:00:00Z') } }
-    expect(needsBackupReminder(two, today)).toBe(true)
+  const months = { '2026-11': closedOn('2026-11', '2026-12-01T00:00:00Z') }
+
+  it('waits until a month has been closed', () => {
+    expect(needsBackupReminder(emptyData(), today)).toBe(false)
+    expect(needsBackupReminder({ ...emptyData(), months }, today)).toBe(true)
   })
 
-  it('nudges again only after 90 days and a new close', () => {
-    const months = {
-      '2026-10': closedOn('2026-10', '2026-11-01T00:00:00Z'),
-      '2026-11': closedOn('2026-11', '2026-12-01T00:00:00Z'),
-    }
-    expect(needsBackupReminder({ ...emptyData(), months, lastBackupAt: '2026-11-15T00:00:00Z' }, today)).toBe(false)
-    expect(needsBackupReminder({ ...emptyData(), months, lastBackupAt: '2026-08-01T00:00:00Z' }, today)).toBe(true)
+  it('reminds monthly by default', () => {
+    const data = { ...emptyData(), months }
+    expect(needsBackupReminder({ ...data, lastBackupAt: '2026-11-10T00:00:00' }, today)).toBe(false)
+    expect(needsBackupReminder({ ...data, lastBackupAt: '2026-11-05T00:00:00' }, today)).toBe(true)
+  })
+
+  it('follows the quarterly and off settings', () => {
+    const base = emptyData()
+    const quarterly = { ...base, months, settings: { ...base.settings, backupReminder: 'quarterly' as const } }
+    expect(needsBackupReminder({ ...quarterly, lastBackupAt: '2026-10-01T00:00:00' }, today)).toBe(false)
+    expect(needsBackupReminder({ ...quarterly, lastBackupAt: '2026-09-01T00:00:00' }, today)).toBe(true)
+    const off = { ...base, months, settings: { ...base.settings, backupReminder: 'off' as const } }
+    expect(needsBackupReminder(off, today)).toBe(false)
+  })
+
+  it('waits a week after "Later"', () => {
+    const data = { ...emptyData(), months }
+    expect(needsBackupReminder({ ...data, backupLaterAt: '2026-12-02T00:00:00' }, today)).toBe(false)
+    expect(needsBackupReminder({ ...data, backupLaterAt: '2026-11-20T00:00:00' }, today)).toBe(true)
+  })
+
+  it('upgrades saved data with monthly reminders', () => {
+    const old = { ...emptyData(), version: 5, settings: { split: emptyData().settings.split, leftoverRule: 'wants', setupDone: true } }
+    delete (old as Partial<typeof old>).backupLaterAt
+    const data = migrate(old)
+    expect(data.settings.backupReminder).toBe('monthly')
+    expect(data.backupLaterAt).toBeNull()
   })
 
   it('describes how old the last copy is', () => {
