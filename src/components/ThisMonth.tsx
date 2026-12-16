@@ -44,7 +44,7 @@ export function ThisMonth({ monthKey, entry, onPlan, onLog, onOpenBucket }: Prop
       <span className="leading-snug">
         <b>Plan {month}</b>
         <br />
-        <span className="text-sm text-ink-soft">Enter what you'll take home, and Tally splits it into targets. About a minute.</span>
+        <span className="text-sm text-ink-soft">Enter what you'll take home, and Sortwell splits it into targets. About a minute.</span>
       </span>
       <PrimaryButton className="h-12" onClick={onPlan}>
         Plan {month}

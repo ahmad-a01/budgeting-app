@@ -1,5 +1,5 @@
 /**
- * All money in Tally is stored as whole cents (integers), never as
+ * All money in Sortwell is stored as whole cents (integers), never as
  * floating-point dollars, so totals never drift by a cent.
  */
 export type Cents = number

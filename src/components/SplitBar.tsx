@@ -8,7 +8,7 @@ interface SplitBarProps {
   label?: string
 }
 
-/** Tally's signature shape: needs, savings and wants as one bar. */
+/** Sortwell's signature shape (the ring in the logo is this bar bent into a circle): needs, savings and wants as one bar. */
 export function SplitBar({ split, height = 12, className = '', label }: SplitBarProps) {
   const name = label ?? `Needs ${split.needs}%, savings ${split.future}%, wants ${split.wants}%`
   return (

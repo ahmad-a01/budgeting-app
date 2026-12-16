@@ -1,7 +1,7 @@
 @import "tailwindcss";
 
 /*
-  Tally design tokens. Change a value here and it updates everywhere.
+  Sortwell design tokens. Change a value here and it updates everywhere.
   Each token becomes a Tailwind utility, e.g. bg-paper, text-ink, bg-needs, font-serif.
 */
 @theme {

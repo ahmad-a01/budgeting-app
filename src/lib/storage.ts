@@ -1,11 +1,12 @@
 import { DEFAULT_SPLIT, wantIds, type LeftoverRule, type MonthEntry, type RecurringItem, type Split } from './budget'
 
 /**
- * Everything Tally knows lives in one object in the browser's localStorage.
+ * Everything Sortwell knows lives in one object in the browser's localStorage.
  * It carries a version number: when the shape changes, bump CURRENT_VERSION
  * and add a step to MIGRATIONS so people's saved months upgrade instead of breaking.
  */
 export const CURRENT_VERSION = 5
+// Still 'tally', the app's first name, so data saved before the rename keeps loading.
 const STORAGE_KEY = 'tally'
 
 export interface TallyData {
@@ -112,12 +113,12 @@ const MIGRATIONS: Record<number, Migration> = {
 
 export function migrate(raw: unknown): TallyData {
   if (!raw || typeof raw !== 'object' || typeof (raw as { version?: unknown }).version !== 'number') {
-    throw new Error('This is not Tally data.')
+    throw new Error('This is not a Sortwell backup.')
   }
   let data = raw as Record<string, unknown>
   let version = data.version as number
   if (version > CURRENT_VERSION) {
-    throw new Error('This backup is from a newer version of Tally. Reload the app and try again.')
+    throw new Error('This backup is from a newer version of Sortwell. Reload the app and try again.')
   }
   while (version < CURRENT_VERSION) {
     const step = MIGRATIONS[version]
@@ -157,7 +158,7 @@ export function importBackup(text: string): TallyData {
 }
 
 /**
- * Ask the browser not to clear Tally's data when space runs low.
+ * Ask the browser not to clear Sortwell's data when space runs low.
  * Safari also keeps data safe once the app is added to the home screen.
  */
 export async function requestPersistence(): Promise<boolean> {

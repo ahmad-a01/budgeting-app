@@ -60,7 +60,7 @@ describe('storage', () => {
     expect(importBackup(exportBackup(data))).toEqual(data)
   })
 
-  it('rejects files that are not Tally data or are from a newer version', () => {
+  it('rejects files that are not Sortwell data or are from a newer version', () => {
     expect(() => migrate({ hello: 'world' })).toThrow()
     expect(() => migrate({ version: CURRENT_VERSION + 1 })).toThrow(/newer version/)
   })

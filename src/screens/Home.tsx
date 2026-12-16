@@ -1,13 +1,12 @@
-import { SplitBar } from '../components/SplitBar'
 import { TargetsCard } from '../components/TargetsCard'
 import { LiveMonth } from '../components/ThisMonth'
 import { Tabs, type Tab } from '../components/Tabs'
 import { Card, PrimaryButton, Screen, TextButton } from '../components/ui'
-import type { Bucket, MonthEntry, Split } from '../lib/budget'
+import { Wordmark } from '../components/Wordmark'
+import type { Bucket, MonthEntry } from '../lib/budget'
 import { daysLeft, isPlanned, monthName } from '../lib/month'
 
 interface Props {
-  split: Split
   /** This calendar month. */
   currentKey: string
   current?: MonthEntry
@@ -27,15 +26,14 @@ interface Props {
  * the three targets to glance at while the month runs. After the first close,
  * the dashboard takes over.
  */
-export function Home({ split, currentKey, current, closeKey, closeDue, onPlan, onCheckIn, onTab, onLog, onOpenBucket, today }: Props) {
+export function Home({ currentKey, current, closeKey, closeDue, onPlan, onCheckIn, onTab, onLog, onOpenBucket, today }: Props) {
   const month = monthName(currentKey)
   const planned = isPlanned(current)
 
   return (
     <Screen>
       <header className="flex items-center gap-2.5 pt-2">
-        <SplitBar split={split} height={14} className="w-11" label="Tally" />
-        <span className="font-serif text-2xl font-semibold">Tally</span>
+        <Wordmark size={26} />
       </header>
 
       {closeDue && (
@@ -70,7 +68,7 @@ export function Home({ split, currentKey, current, closeKey, closeDue, onPlan, o
       ) : (
         <section className="flex flex-1 flex-col justify-center gap-6">
           <h1 className="font-serif text-[34px] leading-[1.15] font-medium">Let's plan {month}.</h1>
-          <p className="leading-normal text-ink-soft">Tell Tally what you'll take home, and it splits it into what to spend and save.</p>
+          <p className="leading-normal text-ink-soft">Tell Sortwell what you'll take home, and it splits it into what to spend and save.</p>
         </section>
       )}
 

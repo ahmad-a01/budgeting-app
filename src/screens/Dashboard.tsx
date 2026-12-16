@@ -1,9 +1,9 @@
 import { useState } from 'react'
-import { SplitBar } from '../components/SplitBar'
 import { Tabs, type Tab } from '../components/Tabs'
 import { ThisMonth } from '../components/ThisMonth'
 import { Card, Eyebrow, PrimaryButton, Screen, TextButton } from '../components/ui'
-import type { Bucket, MonthEntry, RecurringItem, Split } from '../lib/budget'
+import { Wordmark } from '../components/Wordmark'
+import type { Bucket, MonthEntry, RecurringItem } from '../lib/budget'
 import { BUCKET_INFO } from '../lib/buckets'
 import { bucketStatus } from '../lib/closing'
 import { insightFor } from '../lib/insights'
@@ -15,8 +15,6 @@ interface Props {
   /** Closed months, newest first. Never empty. */
   closed: MonthEntry[]
   recurring: RecurringItem[]
-  /** The usual split, for the logo. */
-  plan: Split
   /** This calendar month and its plan, if made. */
   currentKey: string
   current?: MonthEntry
@@ -36,7 +34,7 @@ interface Props {
  * month's targets, then how a closed month went against its plan.
  */
 export function Dashboard(props: Props) {
-  const { closed, recurring, plan, checkInKey, checkInDue } = props
+  const { closed, recurring, checkInKey, checkInDue } = props
   const [selected, setSelected] = useState(closed[0].month)
 
   const index = Math.max(0, closed.findIndex((m) => m.month === selected))
@@ -53,8 +51,9 @@ export function Dashboard(props: Props) {
   return (
     <Screen>
       <header className="flex items-center gap-2.5 pt-1">
-        <SplitBar split={plan} height={12} className="w-9" label="Tally" />
-        <h1 className="font-serif text-[22px] font-semibold">Tally</h1>
+        <h1>
+          <Wordmark size={24} />
+        </h1>
       </header>
 
       {checkInDue && (

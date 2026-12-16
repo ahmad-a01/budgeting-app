@@ -1,7 +1,6 @@
 import { useRef, useState } from 'react'
-import { SplitBar } from '../components/SplitBar'
 import { PrimaryButton, Screen, TextButton } from '../components/ui'
-import { DEFAULT_SPLIT } from '../lib/budget'
+import { Wordmark } from '../components/Wordmark'
 import { importBackup, type TallyData } from '../lib/storage'
 
 export function Welcome({ onStart, onRestore }: { onStart: () => void; onRestore: (data: TallyData) => void }) {
@@ -12,15 +11,14 @@ export function Welcome({ onStart, onRestore }: { onStart: () => void; onRestore
     try {
       onRestore(importBackup(await file.text()))
     } catch (e) {
-      setError(e instanceof Error && e.message ? e.message : "That file couldn't be read as a Tally backup.")
+      setError(e instanceof Error && e.message ? e.message : "That file couldn't be read as a Sortwell backup.")
     }
   }
 
   return (
     <Screen>
       <header className="flex items-center gap-2.5 pt-2">
-        <SplitBar split={DEFAULT_SPLIT} height={14} className="w-11" label="Tally" />
-        <span className="font-serif text-2xl font-semibold">Tally</span>
+        <Wordmark size={26} />
       </header>
 
       <section className="flex flex-1 flex-col justify-center">

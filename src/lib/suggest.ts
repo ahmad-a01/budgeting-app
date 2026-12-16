@@ -27,7 +27,7 @@ export function suggestSplit(income: Cents, needs: Cents): Suggestion | null {
     return {
       split: { needs: 100, future: 0, wants: 0 },
       needsShare,
-      reason: `Your needs come to more than your take-home pay this month. Tally will still track it honestly. Lowering one need, or any extra income, would free up room for savings.`,
+      reason: `Your needs come to more than your take-home pay this month. Sortwell will still track it honestly. Lowering one need, or any extra income, would free up room for savings.`,
     }
   }
 

@@ -138,7 +138,7 @@ export function CloseFromLogs({ entry, recurring, onChange, onBack, onClose, alr
 
       {check.leftover < 0 && (
         <p className="leading-normal">
-          Your logs add up to <b>{formatCents(-check.leftover)} more</b> than your income. If that's right, close the month as it is. Tally records it honestly.
+          Your logs add up to <b>{formatCents(-check.leftover)} more</b> than your income. If that's right, close the month as it is. Sortwell records it honestly.
         </p>
       )}
 

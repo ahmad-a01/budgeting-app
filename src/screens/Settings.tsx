@@ -65,7 +65,7 @@ export function Settings({ data, today, currentKey, onEditMonth, onEditSplit, on
       onRestore(importBackup(await file.text()))
       setMessage('Your copy has been restored.')
     } catch (e) {
-      setMessage(e instanceof Error && e.message ? e.message : "That file couldn't be read as a Tally backup.")
+      setMessage(e instanceof Error && e.message ? e.message : "That file couldn't be read as a Sortwell backup.")
     }
   }
 
@@ -79,7 +79,7 @@ export function Settings({ data, today, currentKey, onEditMonth, onEditSplit, on
           detail={
             planned
               ? `${formatCents(current.income)} take-home · ${current.split.needs}/${current.split.future}/${current.split.wants}`
-              : 'Enter what you take home, and Tally splits it into targets'
+              : 'Enter what you take home, and Sortwell splits it into targets'
           }
           onClick={onEditMonth}
         />

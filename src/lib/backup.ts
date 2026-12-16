@@ -3,12 +3,12 @@ import type { TallyData } from './storage'
 
 const DAY = 24 * 60 * 60 * 1000
 
-/** "tally-backup-2026-12-06.json" */
+/** "sortwell-backup-2026-12-06.json". Old tally-backup files still restore: only the name changed. */
 export function backupFileName(today: Date): string {
   const y = today.getFullYear()
   const m = String(today.getMonth() + 1).padStart(2, '0')
   const d = String(today.getDate()).padStart(2, '0')
-  return `tally-backup-${y}-${m}-${d}.json`
+  return `sortwell-backup-${y}-${m}-${d}.json`
 }
 
 /**

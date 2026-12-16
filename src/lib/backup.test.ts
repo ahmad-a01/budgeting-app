@@ -20,7 +20,7 @@ const today = new Date(2026, 11, 6)
 
 describe('backup', () => {
   it('names files by date', () => {
-    expect(backupFileName(today)).toBe('tally-backup-2026-12-06.json')
+    expect(backupFileName(today)).toBe('sortwell-backup-2026-12-06.json')
   })
 
   it('waits until there are two closed months before nudging', () => {

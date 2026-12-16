@@ -16,9 +16,9 @@ export default defineConfig({
       registerType: 'autoUpdate',
       includeAssets: ['favicon.svg', 'apple-touch-icon.png'],
       manifest: {
-        name: 'Tally',
-        short_name: 'Tally',
-        description: 'Close your month in 3 minutes. A calm, private monthly budget.',
+        name: 'Sortwell',
+        short_name: 'Sortwell',
+        description: 'A calmer way to do money. Start with one number.',
         start_url: base,
         scope: base,
         display: 'standalone',
