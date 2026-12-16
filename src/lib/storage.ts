@@ -10,7 +10,7 @@ export const CURRENT_VERSION = 6
 const STORAGE_KEY = 'tally'
 
 /** How often Home asks you to save a copy of your budget. */
-export type BackupReminder = 'monthly' | 'quarterly' | 'off'
+export type BackupReminder = 'daily' | 'weekly' | 'monthly' | 'quarterly' | 'off'
 
 export interface TallyData {
   version: number

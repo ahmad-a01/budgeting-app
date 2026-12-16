@@ -1,8 +1,9 @@
-import { useRef, useState, type ReactNode } from 'react'
+import { useCallback, useRef, useState, type ReactNode } from 'react'
 import { SplitBar } from '../components/SplitBar'
+import { Toast } from '../components/Toast'
 import { Tabs, type Tab } from '../components/Tabs'
 import { Card, Eyebrow, Screen, TextButton } from '../components/ui'
-import { backupAge, downloadCopy } from '../lib/backup'
+import { backupAge, downloadCopy, reminderSentence } from '../lib/backup'
 import { formatCents } from '../lib/money'
 import { isPlanned, monthName } from '../lib/month'
 import { importBackup, type BackupReminder, type TallyData } from '../lib/storage'
@@ -24,6 +25,8 @@ interface Props {
 }
 
 const REMINDER_CHOICES: [BackupReminder, string][] = [
+  ['daily', 'Daily'],
+  ['weekly', 'Weekly'],
   ['monthly', 'Monthly'],
   ['quarterly', 'Quarterly'],
   ['off', 'Off'],
@@ -48,6 +51,8 @@ export function Settings({ data, today, currentKey, onEditMonth, onEditSplit, on
   const fileInput = useRef<HTMLInputElement>(null)
   const [message, setMessage] = useState<string | null>(null)
   const [confirmingReset, setConfirmingReset] = useState(false)
+  const [toast, setToast] = useState<{ message: string | null; id: number }>({ message: null, id: 0 })
+  const hideToast = useCallback(() => setToast((t) => ({ ...t, message: null })), [])
   const { split, leftoverRule } = data.settings
   const billsTotal = data.recurring.reduce((sum, r) => sum + r.amount, 0)
   const month = monthName(currentKey)
@@ -114,7 +119,7 @@ export function Settings({ data, today, currentKey, onEditMonth, onEditSplit, on
         <TextButton onClick={() => fileInput.current?.click()}>Restore from a copy</TextButton>
         <fieldset className="flex flex-col gap-2 border-t border-line pt-3">
           <legend className="float-left mb-2 w-full text-sm font-semibold">Remind me to save a copy</legend>
-          <div className="flex gap-2">
+          <div className="flex flex-wrap gap-2">
             {REMINDER_CHOICES.map(([value, label]) => {
               const on = (data.settings.backupReminder ?? 'monthly') === value
               return (
@@ -122,8 +127,11 @@ export function Settings({ data, today, currentKey, onEditMonth, onEditSplit, on
                   key={value}
                   type="button"
                   aria-pressed={on}
-                  onClick={() => onReminderChange(value)}
-                  className={`h-11 flex-1 rounded-xl border text-[15px] font-semibold ${on ? 'border-ink bg-ink text-card' : 'border-line bg-card text-ink'}`}
+                  onClick={() => {
+                    if (!on) onReminderChange(value)
+                    setToast({ message: reminderSentence(value), id: Date.now() })
+                  }}
+                  className={`h-10 grow basis-[calc(33%-8px)] rounded-xl border px-3 text-[15px] font-semibold ${on ? 'border-ink bg-ink text-card' : 'border-line bg-card text-ink'}`}
                 >
                   {label}
                 </button>
@@ -172,6 +180,7 @@ export function Settings({ data, today, currentKey, onEditMonth, onEditSplit, on
       </div>
 
       <div className="flex-1" />
+      <Toast message={toast.message} id={toast.id} onDone={hideToast} />
       <Tabs current="settings" onChange={onTab} />
     </Screen>
   )

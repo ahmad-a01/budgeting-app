@@ -20,6 +20,8 @@ interface Props {
 }
 
 const NEXT_ASK: Record<BackupReminder, string> = {
+  daily: "We'll ask again tomorrow. Change it in Settings.",
+  weekly: "We'll ask again next week. Change it in Settings.",
   monthly: "We'll ask again next month. Change it in Settings.",
   quarterly: "We'll ask again in 3 months. Change it in Settings.",
   off: 'Reminders are off. Change it in Settings.',

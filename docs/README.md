@@ -46,7 +46,8 @@ These docs explain what was built at each checkpoint, why it was built that way,
 | 30 | Reminders to save a copy | [30-save-a-copy-reminders.md](build-log/30-save-a-copy-reminders.md) | Merged |
 | 31 | Closing a month, on one screen | [31-one-screen-close.md](build-log/31-one-screen-close.md) | Merged |
 | 32 | A rough check-in | [32-rough-check-in.md](build-log/32-rough-check-in.md) | Merged |
-| 33 | A recommended bucket for anything you type | [33-recommended-bucket.md](build-log/33-recommended-bucket.md) | In review |
+| 33 | A recommended bucket for anything you type | [33-recommended-bucket.md](build-log/33-recommended-bucket.md) | Merged |
+| 34 | More reminder choices, with a confirmation | [34-reminder-choices.md](build-log/34-reminder-choices.md) | In review |
 
 ## A map of the code
 
