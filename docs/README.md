@@ -39,7 +39,8 @@ These docs explain what was built at each checkpoint, why it was built that way,
 | 23 | Log a bill in one tap | [23-log-a-bill.md](build-log/23-log-a-bill.md) | Merged |
 | 24 | Tabs on home, plan changes in Settings | [24-tabs-everywhere.md](build-log/24-tabs-everywhere.md) | Merged |
 | 25 | Subscriptions are wants | [25-subscriptions-are-wants.md](build-log/25-subscriptions-are-wants.md) | Merged |
-| 26 | Tally becomes Sortwell | [26-sortwell.md](build-log/26-sortwell.md) | In review |
+| 26 | Tally becomes Sortwell | [26-sortwell.md](build-log/26-sortwell.md) | Merged |
+| 27 | A calmer welcome | [27-calmer-welcome.md](build-log/27-calmer-welcome.md) | In review |
 
 ## A map of the code
 

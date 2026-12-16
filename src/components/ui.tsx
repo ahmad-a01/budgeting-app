@@ -81,7 +81,7 @@ export function StepHeader({
  * The page frame for every screen. When a screen opens, it eases in and moves
  * focus to its heading, so a screen reader announces where you are.
  */
-export function Screen({ children }: { children: ReactNode }) {
+export function Screen({ children, className = '' }: { children: ReactNode; className?: string }) {
   const ref = useRef<HTMLElement>(null)
   useEffect(() => {
     const heading = ref.current?.querySelector('h1')
@@ -92,7 +92,7 @@ export function Screen({ children }: { children: ReactNode }) {
   return (
     <main
       ref={ref}
-      className="screen-in mx-auto flex min-h-dvh max-w-md flex-col gap-5 px-5 pt-6 pb-[max(28px,env(safe-area-inset-bottom))]"
+      className={`screen-in mx-auto flex min-h-dvh max-w-md flex-col gap-5 px-5 pt-6 pb-[max(28px,env(safe-area-inset-bottom))] ${className}`}
     >
       {children}
     </main>
