@@ -1,25 +1,39 @@
-import { useEffect } from 'react'
+import { useEffect, useState, type CSSProperties } from 'react'
+import { Confetti } from '../components/Confetti'
 import { Card, PrimaryButton, Screen } from '../components/ui'
 import type { MonthEntry } from '../lib/budget'
-import { BUCKET_INFO } from '../lib/buckets'
-import { bucketStatus, closingNote } from '../lib/closing'
-import { formatCents } from '../lib/money'
+import { closingNote, hitsLine, savingsWin } from '../lib/closing'
+import { after } from '../lib/motion'
 import { monthName } from '../lib/month'
 import { checkMonth } from '../lib/plan'
+import type { BackupReminder } from '../lib/storage'
 
 interface Props {
   entry: MonthEntry
+  /** The closed month before this one, for the savings win. */
+  previous?: MonthEntry
+  reminder: BackupReminder
+  onReflect: (reflection: string) => void
+  onSaveCopy: () => void
   onDone: () => void
 }
 
-export function Closed({ entry, onDone }: Props) {
+const NEXT_ASK: Record<BackupReminder, string> = {
+  monthly: "We'll ask again next month. Change it in Settings.",
+  quarterly: "We'll ask again in 3 months. Change it in Settings.",
+  off: 'Reminders are off. Change it in Settings.',
+}
+
+/**
+ * The month is closed, on one screen: a little celebration, the one number
+ * worth celebrating, an optional line about what felt good, and a copy.
+ */
+export function Closed({ entry, previous, reminder, onReflect, onSaveCopy, onDone }: Props) {
   const check = checkMonth(entry)
   const month = monthName(entry.month)
-  const short = new Date(Number(entry.month.slice(0, 4)), Number(entry.month.slice(5)) - 1).toLocaleString('en-US', {
-    month: 'short',
-    year: 'numeric',
-  })
   const note = closingNote(check, entry.leftoverTo)
+  const win = savingsWin(entry, previous)
+  const [saved, setSaved] = useState(false)
 
   useEffect(() => {
     // A tiny tap as the stamp lands, on phones that support it (most Android browsers).
@@ -29,43 +43,64 @@ export function Closed({ entry, onDone }: Props) {
 
   return (
     <Screen>
-      <div className="h-6" />
-      <section className="flex flex-1 flex-col items-center justify-center gap-6 text-center">
-        <div
-          aria-hidden="true"
-          className="stamp flex size-[170px] flex-col items-center justify-center gap-1 rounded-full border-4 border-link text-[16px] font-semibold tracking-[0.16em] text-link shadow-[inset_0_0_0_7px_var(--color-paper),inset_0_0_0_9px_var(--color-link)]"
+      <Confetti />
+      <section className="flex flex-col items-center gap-3 pt-6 text-center" aria-live="polite">
+        <span
+          className="stamp rounded-xl border-[3px] border-needs px-4 py-2 font-serif text-[20px] font-semibold text-needs"
+          style={{ '--tilt': '-5deg' } as CSSProperties}
         >
-          CLOSED
-          <span className="font-serif text-[28px] font-semibold tracking-normal">{short}</span>
-        </div>
-        <div className="flex flex-col gap-2.5" aria-live="polite">
-          <h1 className="font-serif text-[32px] leading-[1.15] font-medium">{month} is closed.</h1>
-          <p className="text-[17px] text-ink">{note.headline}</p>
-        </div>
-        <Card className="flex w-full flex-col gap-3 p-[18px] text-left">
-          {check.buckets.map((b) => {
-            const info = BUCKET_INFO.find((i) => i.key === b.bucket)!
-            return (
-              <div key={b.bucket} className="flex items-center gap-3">
-                <span className={`size-3 shrink-0 rounded ${info.color}`} />
-                <span className="flex flex-1 flex-col leading-tight">
-                  <b>{info.name}</b>
-                  <span className="text-[13px] text-ink-soft">{bucketStatus(b)}</span>
-                </span>
-                <span className="tabular text-right text-sm">
-                  <b className="font-serif text-[18px]">{formatCents(b.actual)}</b>
-                  <br />
-                  <span className="text-ink-soft">of {formatCents(b.target)}</span>
-                </span>
-                <span aria-label={b.hit ? 'Hit' : 'Missed'} className={`w-5 text-center font-bold ${b.hit ? 'text-future' : 'text-ink-soft'}`}>
-                  {b.hit ? '✓' : '–'}
-                </span>
-              </div>
-            )
-          })}
-        </Card>
-        <p className="text-sm leading-normal text-ink-soft">{note.detail}</p>
+          {month}, closed
+        </span>
+        <h1 className="rise mt-2 font-serif text-[28px] leading-[1.15] font-medium" style={after(450)}>
+          {win ?? note.headline}
+        </h1>
+        <p className="rise text-[15px] leading-normal text-ink-soft" style={after(650)}>
+          {win ? `${hitsLine(check)} ${note.detail}` : note.detail}
+        </p>
       </section>
+
+      <label className="rise flex flex-col gap-2" style={after(850)}>
+        <span className="text-sm font-semibold">
+          What felt good this month? <span className="font-normal text-ink-soft">Optional</span>
+        </span>
+        <textarea
+          rows={2}
+          maxLength={140}
+          value={entry.reflection ?? ''}
+          onChange={(e) => onReflect(e.target.value)}
+          placeholder="Dinner with friends every Friday, and still saved more."
+          className="resize-none rounded-[14px] border border-line bg-card px-3.5 py-3 text-[15px] leading-snug placeholder:text-ink-soft/70"
+        />
+      </label>
+
+      <div className="rise" style={after(1050)}>
+        <Card className="flex flex-col gap-2.5 p-4">
+          <span className="leading-snug">
+            <b>Keep a copy, just in case</b>
+            <br />
+            <span className="text-sm text-ink-soft">Your budget lives only on this phone. A copy brings it all back if you ever lose it.</span>
+          </span>
+          {saved ? (
+            <p role="status" className="py-2 text-center text-[15px] font-semibold text-future">
+              Copy saved. Keep it somewhere safe.
+            </p>
+          ) : (
+            <button
+              type="button"
+              onClick={() => {
+                onSaveCopy()
+                setSaved(true)
+              }}
+              className="h-[46px] rounded-xl border-[1.5px] border-ink text-[15px] font-semibold"
+            >
+              Save a copy
+            </button>
+          )}
+          <span className="text-center text-xs text-ink-soft">{NEXT_ASK[reminder]}</span>
+        </Card>
+      </div>
+
+      <div className="flex-1" />
       <PrimaryButton onClick={onDone}>Done</PrimaryButton>
     </Screen>
   )

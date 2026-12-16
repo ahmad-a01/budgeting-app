@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest'
-import { bucketStatus, closingNote } from './closing'
+import { bucketStatus, closingNote, savingsWin } from './closing'
+import { planFields } from './fixtures.test-helpers'
+import type { MonthEntry } from './budget'
 import type { MonthCheck } from './plan'
 
 const check = (hits: number, leftover: number): MonthCheck => ({
@@ -44,5 +46,29 @@ describe('bucketStatus', () => {
     expect(bucketStatus({ bucket: 'future', target: 100, actual: 80, difference: -2_000, hit: false })).toBe('$20 short of target')
     expect(bucketStatus({ bucket: 'future', target: 100, actual: 120, difference: 2_000, hit: true })).toBe('$20 above target')
     expect(bucketStatus({ bucket: 'future', target: 100, actual: 100, difference: 0, hit: true })).toBe('Right on target')
+  })
+})
+
+describe('savingsWin', () => {
+  const month = (key: string, savings: number): MonthEntry => ({
+    month: key,
+    ...planFields,
+    income: 420_000,
+    bills: {},
+    creditCard: 0,
+    creditCardWants: 0,
+    savings,
+    investments: 0,
+    leftoverTo: 'wants',
+    closedAt: '2026-12-01T00:00:00Z',
+  })
+
+  it('celebrates saving more than the month before', () => {
+    expect(savingsWin(month('2026-12', 130_000), month('2026-11', 124_000))).toBe('You saved $60 more than November.')
+  })
+
+  it('stays quiet without a month before, or when it was not more', () => {
+    expect(savingsWin(month('2026-12', 130_000), undefined)).toBeUndefined()
+    expect(savingsWin(month('2026-12', 120_000), month('2026-11', 124_000))).toBeUndefined()
   })
 })
