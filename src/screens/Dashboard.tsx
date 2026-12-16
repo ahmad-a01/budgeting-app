@@ -10,6 +10,7 @@ import { insightFor } from '../lib/insights'
 import { formatCents } from '../lib/money'
 import { isPlanned, monthName } from '../lib/month'
 import { checkMonth } from '../lib/plan'
+import { roughLabel } from '../lib/rough'
 
 interface Props {
   /** Closed months, newest first. Never empty. */
@@ -130,13 +131,22 @@ export function Dashboard(props: Props) {
         <div className="flex flex-col gap-1">
           <Eyebrow>{monthName(entry.month)} vs its plan</Eyebrow>
           <span className="font-serif text-[30px] leading-tight font-medium">
-            {check.hits === 3 ? 'All 3 targets hit' : `${check.hits} of 3 targets hit`}
+            {entry.rough ? 'Rough check-in' : check.hits === 3 ? 'All 3 targets hit' : `${check.hits} of 3 targets hit`}
           </span>
           <span className="text-sm text-ink-soft">
-            {leftoverLine} · income {formatCents(entry.income)}
+            {entry.rough ? 'A best guess, not logged' : leftoverLine} · income {formatCents(entry.income)}
           </span>
         </div>
-        {check.buckets.map((b) => {
+        {entry.rough &&
+          BUCKET_INFO.map((info) => (
+            <div key={info.key} className="flex items-center gap-3 text-sm">
+              <span className={`size-3 shrink-0 rounded ${info.color}`} />
+              <b className="flex-1">{info.name}</b>
+              <span>{roughLabel(info.key, entry.rough![info.key])}</span>
+              <span className="tabular text-ink-soft">of {formatCents(check.buckets.find((b) => b.bucket === info.key)!.target)}</span>
+            </div>
+          ))}
+        {!entry.rough && check.buckets.map((b) => {
           const info = BUCKET_INFO.find((i) => i.key === b.bucket)!
           // The bar's full width is whichever is bigger, actual or target, so going over is visible.
           const scale = Math.max(b.actual, b.target, 1)
@@ -161,7 +171,7 @@ export function Dashboard(props: Props) {
             </div>
           )
         })}
-        <p className="text-[13px] text-ink-soft">The dark line is the target.</p>
+        {!entry.rough && <p className="text-[13px] text-ink-soft">The dark line is the target.</p>}
       </Card>
 
       <div className="rounded-[var(--radius-card)] bg-paper-deep px-5 py-[18px]">

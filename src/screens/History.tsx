@@ -46,10 +46,16 @@ export function History({ closed, onOpenMonth, onTab }: Props) {
                 <span className="font-semibold">{monthName(m.month, true)}</span>
                 {m.reflection && <span className="font-serif text-sm leading-snug text-ink-soft italic">“{m.reflection}”</span>}
               </span>
-              <span className="text-[13px] text-ink-soft">{c.hits}/3 hit</span>
-              <span className="tabular min-w-14 text-right font-serif text-[17px]" aria-label={c.leftover < 0 ? 'short' : 'left over'}>
-                {c.leftover < 0 ? `−${formatCents(-c.leftover)}` : formatCents(c.leftover)}
-              </span>
+              {m.rough ? (
+                <span className="text-[13px] text-ink-soft">Rough check-in</span>
+              ) : (
+                <>
+                  <span className="text-[13px] text-ink-soft">{c.hits}/3 hit</span>
+                  <span className="tabular min-w-14 text-right font-serif text-[17px]" aria-label={c.leftover < 0 ? 'short' : 'left over'}>
+                    {c.leftover < 0 ? `−${formatCents(-c.leftover)}` : formatCents(c.leftover)}
+                  </span>
+                </>
+              )}
               <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" className="text-ink-soft">
                 <path d="M9 5l7 7-7 7" />
               </svg>

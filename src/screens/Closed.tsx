@@ -6,6 +6,7 @@ import { closingNote, hitsLine, savingsWin } from '../lib/closing'
 import { after } from '../lib/motion'
 import { monthName } from '../lib/month'
 import { checkMonth } from '../lib/plan'
+import { roughSummary } from '../lib/rough'
 import type { BackupReminder } from '../lib/storage'
 
 interface Props {
@@ -52,10 +53,10 @@ export function Closed({ entry, previous, reminder, onReflect, onSaveCopy, onDon
           {month}, closed
         </span>
         <h1 className="rise mt-2 font-serif text-[28px] leading-[1.15] font-medium" style={after(450)}>
-          {win ?? note.headline}
+          {entry.rough ? 'A rough check-in counts too.' : (win ?? note.headline)}
         </h1>
         <p className="rise text-[15px] leading-normal text-ink-soft" style={after(650)}>
-          {win ? `${hitsLine(check)} ${note.detail}` : note.detail}
+          {entry.rough ? roughSummary(entry.rough) : win ? `${hitsLine(check)} ${note.detail}` : note.detail}
         </p>
       </section>
 

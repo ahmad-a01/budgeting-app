@@ -1,5 +1,6 @@
 import { actualFromItems, type Amounts, type Bucket, type LeftoverRule, type MonthEntry, type Split } from './budget'
 import type { Cents } from './money'
+import { roughHit } from './rough'
 
 export type { Amounts }
 
@@ -69,6 +70,16 @@ export interface MonthCheck {
 /** End of month: compare what actually happened with the plan. */
 export function checkMonth(entry: MonthEntry): MonthCheck {
   const targets = monthTargets(entry)
+  // A rough check-in has no real numbers: the month counts as on its targets,
+  // and each bucket's hit comes from the best guess.
+  if (entry.rough) {
+    const rough = entry.rough
+    const buckets = BUCKETS.map((bucket): BucketCheck => {
+      const target = targets[bucket]
+      return { bucket, target, actual: target, difference: 0, hit: roughHit(bucket, rough[bucket]) }
+    })
+    return { buckets, hits: buckets.filter((b) => b.hit).length, leftover: 0, final: targets }
+  }
   const actuals = actualFromItems(entry)
   const buckets = BUCKETS.map((bucket): BucketCheck => {
     const target = targets[bucket]
