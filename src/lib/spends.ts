@@ -1,5 +1,6 @@
 import { billBucket, spentByBucket, type Bucket, type Cover, type MonthEntry, type RecurringItem, type Spend } from './budget'
 import { newId } from './id'
+import { guessBucket, normalize } from './guess'
 import type { Cents } from './money'
 import { BUCKETS, monthTargets } from './plan'
 import type { TallyData } from './storage'
@@ -124,6 +125,8 @@ const STARTER_LABELS: { label: string; bucket: Bucket }[] = [
   { label: 'Gas', bucket: 'needs' },
   { label: 'Takeout', bucket: 'wants' },
   { label: 'Coffee', bucket: 'wants' },
+  { label: 'Emergency fund', bucket: 'future' },
+  { label: 'Investing', bucket: 'future' },
 ]
 
 function allSpends(data: TallyData): Spend[] {
@@ -144,10 +147,42 @@ export function bucketForLabel(data: TallyData, label: string): Bucket | undefin
   return match?.bucket ?? STARTER_LABELS.find((s) => s.label.toLowerCase() === name)?.bucket
 }
 
-/** Quick-pick labels: the ones you use most, topped up with common starters, four in all. */
-export function quickLabels(data: TallyData, count = 4): string[] {
+/**
+ * The bucket to recommend for anything typed, in this order:
+ * 1. The same label you logged before (you know your money best).
+ * 2. A past label that shares a word with it ("Joe's pizza" after "Joe's").
+ * 3. The word lists in guess.ts, which forgive typos.
+ * 4. Otherwise the spending bucket you log to most, or Wants when there's no history:
+ *    something unfamiliar is more often a want than a need, and it's one tap to change.
+ * Empty text recommends nothing.
+ */
+export function recommendBucket(data: TallyData, label: string): Bucket | undefined {
+  const typed = normalize(label)
+  if (typed.length < 2) return undefined
+  const known = bucketForLabel(data, label)
+  if (known) return known
+
+  const spends = allSpends(data)
+  const words = typed.split(' ').filter((w) => w.length >= 4)
+  const shared = spends.find((s) => normalize(s.label).split(' ').some((w) => words.includes(w)))
+  if (shared) return shared.bucket
+
+  const guess = guessBucket(label)
+  if (guess) return guess
+
+  const needs = spends.filter((s) => s.bucket === 'needs').length
+  const wants = spends.filter((s) => s.bucket === 'wants').length
+  return needs > wants ? 'needs' : 'wants'
+}
+
+/**
+ * Quick-pick labels: the ones you use most, topped up with common starters,
+ * four in all. Given a bucket, only labels for that bucket.
+ */
+export function quickLabels(data: TallyData, count = 4, bucket?: Bucket): string[] {
   const counts = new Map<string, { label: string; n: number }>()
   for (const s of allSpends(data)) {
+    if (bucket && s.bucket !== bucket) continue
     const key = s.label.trim().toLowerCase()
     if (!key) continue
     const current = counts.get(key)
@@ -156,6 +191,7 @@ export function quickLabels(data: TallyData, count = 4): string[] {
   }
   const used = [...counts.values()].sort((a, b) => b.n - a.n).map((c) => c.label)
   for (const s of STARTER_LABELS) {
+    if (bucket && s.bucket !== bucket) continue
     if (!used.some((u) => u.toLowerCase() === s.label.toLowerCase())) used.push(s.label)
   }
   return used.slice(0, count)

@@ -2,7 +2,7 @@ import { useEffect, useState, type ReactNode } from 'react'
 import type { Bucket, LeftoverRule, MonthEntry, RecurringItem, Split } from './lib/budget'
 import { LogSpendSheet } from './components/LogSpendSheet'
 import { CoverSheet } from './components/CoverSheet'
-import { addCover, addSpend, billForSpend, bucketForLabel, dayKey, leftFor, payBill, quickLabels, removeSpend, setBill, updateSpend } from './lib/spends'
+import { addCover, addSpend, billForSpend, dayKey, recommendBucket, leftFor, payBill, quickLabels, removeSpend, setBill, updateSpend } from './lib/spends'
 import { BucketDetail } from './screens/BucketDetail'
 import { CloseFromLogs } from './screens/CloseFromLogs'
 import { backupAge, downloadCopy, needsBackupReminder } from './lib/backup'
@@ -167,8 +167,8 @@ export default function App() {
     logging && current ? (
       <LogSpendSheet
         entry={current}
-        labels={quickLabels(data)}
-        bucketFor={(label) => bucketForLabel(data, label)}
+        labels={quickLabels(data, 4, logging.bucket)}
+        recommend={(label) => recommendBucket(data, label)}
         bucket={logging.bucket}
         today={dayKey(today)}
         onClose={() => setLogging(null)}
