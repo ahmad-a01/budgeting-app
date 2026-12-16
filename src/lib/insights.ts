@@ -17,6 +17,7 @@ function biggestLine(entry: MonthEntry, recurring: RecurringItem[]): [string, Ce
  * and the first that applies wins, so the dashboard never shows a wall of tips.
  */
 export function insightFor(entry: MonthEntry, previous: MonthEntry | undefined, recurring: RecurringItem[]): string {
+  if (entry.rough) return "A rough check-in still counts. You kept your targets in mind, and that's the point."
   const check = checkMonth(entry)
   const missed = (bucket: 'needs' | 'future' | 'wants') => check.buckets.find((b) => b.bucket === bucket && !b.hit)
   const month = monthName(entry.month)

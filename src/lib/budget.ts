@@ -103,7 +103,16 @@ export interface MonthEntry {
   wantBills?: string[]
   /** One optional line written when closing the month: "What felt good this month?" */
   reflection?: string
+  /**
+   * A rough check-in, for a month closed without logging: a best guess per
+   * bucket instead of real numbers. The month then counts as being on its targets.
+   */
+  rough?: RoughCheckIn
 }
+
+/** A best guess about one bucket: under its target, about right, or over. (For savings, "under" reads "Less".) */
+export type RoughAnswer = 'under' | 'about' | 'over'
+export type RoughCheckIn = Record<Bucket, RoughAnswer>
 
 /** Which bucket one of this month's bills counts in. */
 export function billBucket(entry: Pick<MonthEntry, 'wantBills'>, id: string): Bucket {

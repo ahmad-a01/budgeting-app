@@ -14,6 +14,8 @@ import { emptyData, requestPersistence } from './lib/storage'
 import { SetupBills } from './screens/SetupBills'
 import { CheckIn } from './screens/CheckIn'
 import { Closed } from './screens/Closed'
+import { RoughCheckIn } from './screens/RoughCheckIn'
+import { needsRoughCheckIn } from './lib/rough'
 import { Dashboard } from './screens/Dashboard'
 import { History } from './screens/History'
 import { Home } from './screens/Home'
@@ -488,6 +490,26 @@ export default function App() {
         }))
         setClosedKey(entry.month)
         setScreen('closed')
+      }
+      // Nothing logged: ask roughly how it went instead. (A month closed that way reopens the same way.)
+      if (pastMonth ? !!entry.rough : needsRoughCheckIn(entry)) {
+        return (
+          <RoughCheckIn
+            entry={entry}
+            alreadyClosed={pastMonth !== null}
+            onChange={(rough) => update((d) => ({ ...d, months: { ...d.months, [entry.month]: { ...d.months[entry.month], rough } } }))}
+            onBack={() => (pastMonth ? goTab('history') : setScreen('home'))}
+            onClose={(rough) => {
+              if (pastMonth) return goTab('history')
+              update((d) => ({
+                ...d,
+                months: { ...d.months, [entry.month]: { ...(d.months[entry.month] ?? entry), rough, closedAt: new Date().toISOString() } },
+              }))
+              setClosedKey(entry.month)
+              setScreen('closed')
+            }}
+          />
+        )
       }
       return (
         <CloseFromLogs

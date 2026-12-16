@@ -56,7 +56,8 @@ export function bucketStatus(b: BucketCheck): string {
  * Undefined when there's no month before, or it wasn't more.
  */
 export function savingsWin(entry: MonthEntry, previous: MonthEntry | undefined): string | undefined {
-  if (!previous) return undefined
+  // Only real numbers on both sides: a rough check-in is a guess.
+  if (!previous || entry.rough || previous.rough) return undefined
   const more = checkMonth(entry).final.future - checkMonth(previous).final.future
   if (more < 100) return undefined
   return `You saved ${formatCents(more)} more than ${monthName(previous.month)}.`
