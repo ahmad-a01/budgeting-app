@@ -101,6 +101,8 @@ export interface MonthEntry {
    * months closed when subscriptions were needs still add up the same way.
    */
   wantBills?: string[]
+  /** One optional line written when closing the month: "What felt good this month?" */
+  reflection?: string
 }
 
 /** Which bucket one of this month's bills counts in. */

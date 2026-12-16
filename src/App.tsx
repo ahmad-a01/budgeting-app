@@ -506,7 +506,20 @@ export default function App() {
       return (
         <Closed
           entry={entry}
-          onDone={() => setScreen('home')}
+          previous={closed.find((m) => m.month < entry.month)}
+          reminder={data.settings.backupReminder}
+          onReflect={(reflection) =>
+            update((d) => ({ ...d, months: { ...d.months, [entry.month]: { ...d.months[entry.month], reflection } } }))
+          }
+          onSaveCopy={() => {
+            downloadCopy(data, today)
+            update((d) => ({ ...d, lastBackupAt: new Date().toISOString(), backupLaterAt: null }))
+          }}
+          onDone={() => {
+            const text = data.months[entry.month]?.reflection?.trim()
+            update((d) => ({ ...d, months: { ...d.months, [entry.month]: { ...d.months[entry.month], reflection: text || undefined } } }))
+            setScreen('home')
+          }}
         />
       )
     }

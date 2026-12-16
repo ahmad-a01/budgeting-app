@@ -1,6 +1,7 @@
-import type { LeftoverRule } from './budget'
+import type { LeftoverRule, MonthEntry } from './budget'
 import { formatCents } from './money'
-import type { BucketCheck, MonthCheck } from './plan'
+import { monthName } from './month'
+import { checkMonth, type BucketCheck, type MonthCheck } from './plan'
 
 export interface ClosingNote {
   headline: string
@@ -47,4 +48,21 @@ export function bucketStatus(b: BucketCheck): string {
   if (b.difference === 0) return 'Right on target'
   if (b.bucket === 'future') return b.hit ? `${amount} above target` : `${amount} short of target`
   return b.hit ? `${amount} under target` : `${amount} over target`
+}
+
+/**
+ * "You saved $60 more than November." Any saving counts, so this celebrates
+ * putting away more than the month before (leftover sent to savings included).
+ * Undefined when there's no month before, or it wasn't more.
+ */
+export function savingsWin(entry: MonthEntry, previous: MonthEntry | undefined): string | undefined {
+  if (!previous) return undefined
+  const more = checkMonth(entry).final.future - checkMonth(previous).final.future
+  if (more < 100) return undefined
+  return `You saved ${formatCents(more)} more than ${monthName(previous.month)}.`
+}
+
+/** "3 of 3 targets hit." */
+export function hitsLine(check: MonthCheck): string {
+  return `${check.hits} of 3 targets hit.`
 }

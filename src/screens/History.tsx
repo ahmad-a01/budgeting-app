@@ -40,9 +40,12 @@ export function History({ closed, onOpenMonth, onTab }: Props) {
               key={m.month}
               type="button"
               onClick={() => onOpenMonth(m.month)}
-              className="flex min-h-[52px] items-center gap-3 border-b border-line text-left last:border-b-0"
+              className="flex min-h-[52px] items-center gap-3 border-b border-line py-2 text-left last:border-b-0"
             >
-              <span className="flex-1 font-semibold">{monthName(m.month, true)}</span>
+              <span className="flex flex-1 flex-col gap-0.5">
+                <span className="font-semibold">{monthName(m.month, true)}</span>
+                {m.reflection && <span className="font-serif text-sm leading-snug text-ink-soft italic">“{m.reflection}”</span>}
+              </span>
               <span className="text-[13px] text-ink-soft">{c.hits}/3 hit</span>
               <span className="tabular min-w-14 text-right font-serif text-[17px]" aria-label={c.leftover < 0 ? 'short' : 'left over'}>
                 {c.leftover < 0 ? `−${formatCents(-c.leftover)}` : formatCents(c.leftover)}

@@ -43,7 +43,8 @@ These docs explain what was built at each checkpoint, why it was built that way,
 | 27 | A calmer welcome | [27-calmer-welcome.md](build-log/27-calmer-welcome.md) | Merged |
 | 28 | How it works, in three slides | [28-how-it-works.md](build-log/28-how-it-works.md) | Merged |
 | 29 | A daily pace | [29-daily-pace.md](build-log/29-daily-pace.md) | Merged |
-| 30 | Reminders to save a copy | [30-save-a-copy-reminders.md](build-log/30-save-a-copy-reminders.md) | In review |
+| 30 | Reminders to save a copy | [30-save-a-copy-reminders.md](build-log/30-save-a-copy-reminders.md) | Merged |
+| 31 | Closing a month, on one screen | [31-one-screen-close.md](build-log/31-one-screen-close.md) | In review |
 
 ## A map of the code
 
