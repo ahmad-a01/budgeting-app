@@ -57,7 +57,7 @@ export function Home({ currentKey, current, closeKey, closeDue, onPlan, onCheckI
           <p className="-mt-3 text-sm text-ink-soft">
             {daysLeft(today) === 1 ? 'Last day of the month' : `${daysLeft(today)} days left`}
           </p>
-          <LiveMonth entry={current} onLog={onLog} onOpenBucket={onOpenBucket} />
+          <LiveMonth entry={current} onLog={onLog} onOpenBucket={onOpenBucket} today={today} />
         </>
       ) : planned ? (
         <>

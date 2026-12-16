@@ -113,3 +113,15 @@ export function daysLeft(today: Date): number {
   const last = new Date(today.getFullYear(), today.getMonth() + 1, 0).getDate()
   return last - today.getDate() + 1
 }
+
+/**
+ * A calm daily pace: what's left, spread over the days left in the month
+ * (today included), rounded down to whole dollars so it's never too generous.
+ * Undefined when there's nothing to spread, the month isn't this one, or the
+ * pace would be under a dollar.
+ */
+export function dailyPace(leftCents: number, key: string, today: Date): number | undefined {
+  if (leftCents <= 0 || key !== monthKey(today)) return undefined
+  const perDay = Math.floor(leftCents / daysLeft(today) / 100) * 100
+  return perDay >= 100 ? perDay : undefined
+}

@@ -27,6 +27,7 @@ interface Props {
   onTab: (tab: Tab) => void
   onLog: () => void
   onOpenBucket?: (bucket: Bucket) => void
+  today: Date
 }
 
 /**
@@ -78,6 +79,7 @@ export function Dashboard(props: Props) {
         onPlan={props.onPlan}
         onLog={props.onLog}
         onOpenBucket={props.onOpenBucket}
+        today={props.today}
       />
 
       <div className="flex items-center justify-between pt-3">

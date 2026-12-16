@@ -1,6 +1,7 @@
 import type { Bucket, MonthEntry } from '../lib/budget'
 import { BUCKET_INFO } from '../lib/buckets'
 import { formatCents } from '../lib/money'
+import { dailyPace, daysLeft } from '../lib/month'
 import { leftFor, type BucketLeft } from '../lib/spends'
 import { Card } from './ui'
 
@@ -8,6 +9,16 @@ interface Props {
   entry: MonthEntry
   /** Opens a bucket's details. Leave out to show the cards without links. */
   onOpen?: (bucket: Bucket) => void
+  /** Today, for the daily pace under Wants. Leave out to show no pace. */
+  today?: Date
+}
+
+/** "left, about $27 a day": what's left in Wants, as a calm amount per day. */
+function paceWord(b: BucketLeft, monthKey: string, today?: Date): string | undefined {
+  if (b.bucket !== 'wants' || !today) return undefined
+  const pace = dailyPace(b.left, monthKey, today)
+  if (pace === undefined) return undefined
+  return daysLeft(today) === 1 ? 'left for today' : `left, about ${formatCents(pace)} a day`
 }
 
 /** Plain words under the big number. Savings is a goal you fill, so it reads differently. */
@@ -52,13 +63,14 @@ function Bar({ b, color }: { b: BucketLeft; color: string }) {
  * The month as three buckets, each with what's left right now. The big number
  * is the one thing to look at; the line under the bar says where it came from.
  */
-export function BucketCards({ entry, onOpen }: Props) {
+export function BucketCards({ entry, onOpen, today }: Props) {
   const left = leftFor(entry)
   return (
     <ul className="flex flex-col gap-3.5">
       {BUCKET_INFO.map((info) => {
         const b = left[info.key]
-        const d = describe(b)
+        const described = describe(b)
+        const d = { ...described, word: paceWord(b, entry.month, today) ?? described.word }
         const body = (
           <>
             <span className="flex items-center justify-between">

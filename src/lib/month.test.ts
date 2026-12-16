@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { planFields } from './fixtures.test-helpers'
 import type { MonthEntry } from './budget'
-import { draftMonth, isPlanned, monthToClose, monthKey, monthName, previousMonthKey, followBillChanges, withCurrentBills } from './month'
+import { dailyPace, draftMonth, isPlanned, monthToClose, monthKey, monthName, previousMonthKey, followBillChanges, withCurrentBills } from './month'
 import { emptyData, migrate } from './storage'
 
 const october: MonthEntry = {
@@ -134,5 +134,22 @@ describe('upgrading saved data to version 4', () => {
     const upgraded = migrate({ ...data, version: 3, months: { '2026-12': month, '2026-11': closed } })
     expect(upgraded.months['2026-12'].bills).toEqual({ rent: 120_000, power: 0, gym: 2_500 })
     expect(upgraded.months['2026-11'].bills.rent).toBe(0)
+  })
+})
+
+describe('dailyPace', () => {
+  const dec16 = new Date(2026, 11, 16)
+  it('spreads what is left over the days left, today included, in whole dollars', () => {
+    // 16 days left in December from the 16th; $412 / 16 = $25.75 → $25
+    expect(dailyPace(41200, '2026-12', dec16)).toBe(2500)
+  })
+  it('says nothing when there is nothing left, for other months, or under a dollar', () => {
+    expect(dailyPace(0, '2026-12', dec16)).toBeUndefined()
+    expect(dailyPace(-500, '2026-12', dec16)).toBeUndefined()
+    expect(dailyPace(41200, '2026-11', dec16)).toBeUndefined()
+    expect(dailyPace(1000, '2026-12', dec16)).toBeUndefined()
+  })
+  it('on the last day, the whole amount is for today', () => {
+    expect(dailyPace(4250, '2026-12', new Date(2026, 11, 31))).toBe(4200)
   })
 })

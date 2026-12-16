@@ -331,6 +331,7 @@ export default function App() {
               onTab={goTab}
               onLog={() => openLog()}
               onOpenBucket={showBucket}
+              today={today}
             />
             {sheet}
           </>
