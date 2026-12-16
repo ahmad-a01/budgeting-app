@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { planFields } from './fixtures.test-helpers'
 import type { MonthEntry } from './budget'
-import { backupAge, backupFileName, needsBackupReminder } from './backup'
+import { backupAge, backupFileName, needsBackupReminder, reminderSentence } from './backup'
 import { emptyData, migrate } from './storage'
 
 const closedOn = (month: string, closedAt: string): MonthEntry => ({
@@ -43,6 +43,38 @@ describe('backup', () => {
     expect(needsBackupReminder({ ...quarterly, lastBackupAt: '2026-09-01T00:00:00' }, today)).toBe(true)
     const off = { ...base, months, settings: { ...base.settings, backupReminder: 'off' as const } }
     expect(needsBackupReminder(off, today)).toBe(false)
+  })
+
+  it('follows the daily and weekly settings', () => {
+    const base = emptyData()
+    const daily = { ...base, months, settings: { ...base.settings, backupReminder: 'daily' as const } }
+    expect(needsBackupReminder({ ...daily, lastBackupAt: '2026-12-05T12:00:00' }, today)).toBe(false)
+    expect(needsBackupReminder({ ...daily, lastBackupAt: '2026-12-04T23:00:00' }, today)).toBe(true)
+    const weekly = { ...base, months, settings: { ...base.settings, backupReminder: 'weekly' as const } }
+    expect(needsBackupReminder({ ...weekly, lastBackupAt: '2026-12-01T00:00:00' }, today)).toBe(false)
+    expect(needsBackupReminder({ ...weekly, lastBackupAt: '2026-11-28T00:00:00' }, today)).toBe(true)
+  })
+
+  it('counts a logged spend as worth saving for daily and weekly, not monthly', () => {
+    const base = emptyData()
+    const open = { ...closedOn('2026-12', ''), closedAt: null, spends: [{ id: 's', amount: 500, label: 'Gas', bucket: 'needs' as const, day: '2026-12-02' }] }
+    const logged = { ...base, months: { '2026-12': open } }
+    expect(needsBackupReminder(logged, today)).toBe(false)
+    expect(needsBackupReminder({ ...logged, settings: { ...base.settings, backupReminder: 'daily' } }, today)).toBe(true)
+    expect(needsBackupReminder({ ...logged, settings: { ...base.settings, backupReminder: 'weekly' } }, today)).toBe(true)
+  })
+
+  it('waits only a day after "Later" when reminders are daily', () => {
+    const base = emptyData()
+    const daily = { ...base, months, settings: { ...base.settings, backupReminder: 'daily' as const } }
+    expect(needsBackupReminder({ ...daily, backupLaterAt: '2026-12-05T12:00:00' }, today)).toBe(false)
+    expect(needsBackupReminder({ ...daily, backupLaterAt: '2026-12-04T12:00:00' }, today)).toBe(true)
+  })
+
+  it('says the setting in a sentence', () => {
+    expect(reminderSentence('daily')).toBe("We'll remind you to save a copy every day.")
+    expect(reminderSentence('quarterly')).toBe("We'll remind you to save a copy every 3 months.")
+    expect(reminderSentence('off')).toBe("Reminders off. We won't ask you to save a copy.")
   })
 
   it('waits a week after "Later"', () => {

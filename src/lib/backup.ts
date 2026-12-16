@@ -12,19 +12,31 @@ export function backupFileName(today: Date): string {
 }
 
 /** Days between reminders for each setting. */
-export const REMINDER_DAYS = { monthly: 30, quarterly: 90 } as const
+export const REMINDER_DAYS = { daily: 1, weekly: 7, monthly: 30, quarterly: 90 } as const
+
+/** How the reminder setting reads in a sentence: "We'll remind you to save a copy daily." */
+export function reminderSentence(every: keyof typeof REMINDER_DAYS | 'off'): string {
+  if (every === 'off') return "Reminders off. We won't ask you to save a copy."
+  const when = { daily: 'every day', weekly: 'every week', monthly: 'every month', quarterly: 'every 3 months' }[every]
+  return `We'll remind you to save a copy ${when}.`
+}
 
 /**
- * Whether Home should ask you to save a copy. Only once a month has been
- * closed (there's something worth keeping), then whenever the last copy is
- * older than your reminder setting: a month by default, or three. Never when
- * reminders are off, and not for a week after you tap "Later".
+ * Whether Home should ask you to save a copy: whenever the last copy is older
+ * than your reminder setting (a month by default). Never when reminders are off.
+ *
+ * It waits for something worth keeping. Monthly and quarterly wait for a
+ * closed month. Daily and weekly were chosen on purpose, so any logged spend
+ * counts. "Later" waits a week, or a day when reminders are daily.
  */
 export function needsBackupReminder(data: TallyData, today: Date): boolean {
   const every = data.settings.backupReminder
   if (every === 'off') return false
-  if (closedMonths(data.months).length === 0) return false
-  if (data.backupLaterAt && today.getTime() - Date.parse(data.backupLaterAt) < 7 * DAY) return false
+  const closed = closedMonths(data.months).length > 0
+  const logged = Object.values(data.months).some((m) => (m.spends ?? []).length > 0)
+  if (!closed && !((every === 'daily' || every === 'weekly') && logged)) return false
+  const snooze = Math.min(7, REMINDER_DAYS[every])
+  if (data.backupLaterAt && today.getTime() - Date.parse(data.backupLaterAt) < snooze * DAY) return false
   if (!data.lastBackupAt) return true
   return today.getTime() - Date.parse(data.lastBackupAt) >= REMINDER_DAYS[every] * DAY
 }
