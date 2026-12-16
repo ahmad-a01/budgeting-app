@@ -130,7 +130,7 @@ export function SetupSplit({ split, leftoverRule, onChange, onBack, onNext, from
           <span className="flex-1 leading-snug">
             <b>Not sure? Help me choose</b>
             <br />
-            <span className="text-sm text-ink-soft">Add up rent, bills and your card, and Tally suggests a split.</span>
+            <span className="text-sm text-ink-soft">Add up rent, bills and your card, and Sortwell suggests a split.</span>
           </span>
           <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" className="text-ink-soft">
             <path d="M9 5l7 7-7 7" />

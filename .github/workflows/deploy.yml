@@ -1,4 +1,4 @@
-# Builds Tally and publishes it to GitHub Pages on every push to main.
+# Builds Sortwell and publishes it to GitHub Pages on every push to main.
 # Based on the workflow in Vite's static deploy guide: https://vite.dev/guide/static-deploy.html
 name: Deploy to GitHub Pages
 

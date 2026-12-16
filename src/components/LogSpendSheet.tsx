@@ -120,7 +120,7 @@ export function LogSpendSheet({ entry, labels, bucketFor, bucket: startBucket, t
           </div>
           {remembered && bucket && (
             <span className="text-[13px] text-ink-soft">
-              Tally remembers: {label.trim()} goes in {BUCKET_INFO.find((b) => b.key === bucket)!.name}.
+              Sortwell remembers: {label.trim()} goes in {BUCKET_INFO.find((b) => b.key === bucket)!.name}.
             </span>
           )}
         </fieldset>

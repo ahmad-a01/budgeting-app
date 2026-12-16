@@ -154,7 +154,7 @@ export function CheckIn({ entry, recurring, last, onChange, onExit, onFinish, st
                 onChange={(creditCardWants) => set({ creditCardWants })}
               />
               {entry.creditCardWants > entry.creditCard && (
-                <span className="text-sm">That's more than the card total, so Tally counts the whole card as wants.</span>
+                <span className="text-sm">That's more than the card total, so Sortwell counts the whole card as wants.</span>
               )}
               {entry.creditCard > 0 && (
                 <div className="flex flex-col gap-1.5">

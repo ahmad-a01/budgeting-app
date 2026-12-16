@@ -28,7 +28,7 @@ interface Props {
 }
 
 /**
- * "Help me choose": add up what your needs cost, and Tally suggests a split
+ * "Help me choose": add up what your needs cost, and Sortwell suggests a split
  * that covers them, explaining why in a sentence.
  */
 export function SuggestSplit({ income, initial, title, onBack, onUse }: Props) {
@@ -42,7 +42,7 @@ export function SuggestSplit({ income, initial, title, onBack, onUse }: Props) {
       <div className="flex flex-col gap-2">
         <h1 className="font-serif text-[28px] leading-[1.15] font-medium">What do your needs cost a month?</h1>
         <p className="leading-normal text-ink-soft">
-          Rough numbers are fine. Tally will suggest a split that covers them, based on your {formatCents(income)} take-home.
+          Rough numbers are fine. Sortwell will suggest a split that covers them, based on your {formatCents(income)} take-home.
         </p>
       </div>
 

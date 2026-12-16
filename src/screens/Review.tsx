@@ -142,7 +142,7 @@ export function Review({ entry, recurring, onChange, onEdit, onBack, onClose, al
 
       {check.leftover < 0 && (
         <p className="leading-normal">
-          These add up to <b>{formatCents(-check.leftover)} more</b> than your income. If that's right, close the month as it is. Tally records it honestly.
+          These add up to <b>{formatCents(-check.leftover)} more</b> than your income. If that's right, close the month as it is. Sortwell records it honestly.
         </p>
       )}
 

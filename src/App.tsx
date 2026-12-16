@@ -321,7 +321,6 @@ export default function App() {
             <Dashboard
               closed={closed}
               recurring={data.recurring}
-              plan={data.settings.split}
               currentKey={currentKey}
               current={current}
               onPlan={() => openPlan()}
@@ -340,7 +339,6 @@ export default function App() {
       return (
         <>
           <Home
-            split={data.settings.split}
             currentKey={currentKey}
             current={current}
             closeKey={checkInKey}
