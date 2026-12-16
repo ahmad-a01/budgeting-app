@@ -47,7 +47,8 @@ These docs explain what was built at each checkpoint, why it was built that way,
 | 31 | Closing a month, on one screen | [31-one-screen-close.md](build-log/31-one-screen-close.md) | Merged |
 | 32 | A rough check-in | [32-rough-check-in.md](build-log/32-rough-check-in.md) | Merged |
 | 33 | A recommended bucket for anything you type | [33-recommended-bucket.md](build-log/33-recommended-bucket.md) | Merged |
-| 34 | More reminder choices, with a confirmation | [34-reminder-choices.md](build-log/34-reminder-choices.md) | In review |
+| 34 | More reminder choices, with a confirmation | [34-reminder-choices.md](build-log/34-reminder-choices.md) | Merged |
+| 35 | A new welcome line, and an "o" that sits right | [35-welcome-line-and-o.md](build-log/35-welcome-line-and-o.md) | Merged |
 
 ## A map of the code
 

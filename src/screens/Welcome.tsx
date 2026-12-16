@@ -59,7 +59,7 @@ export function Welcome({ onStart, onRestore }: { onStart: () => void; onRestore
         </h1>
         <SplitDivider />
         <p className="rise text-[17px] leading-normal text-ink-soft" style={after(1100)}>
-          Feel in control of your money, without the weight of it. Tell us what comes in this month, and we'll quietly sort the rest.
+          Take control of your money, without feeling overwhelmed. Tell us what comes in this month, and we'll quietly sort the rest.
         </p>
       </section>
 
