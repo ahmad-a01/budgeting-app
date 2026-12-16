@@ -187,9 +187,27 @@ h1:focus,
   animation: slow-spin 90s linear infinite;
 }
 
+/* A line that draws itself, like a tick. The path needs pathLength="100". */
+@keyframes draw {
+  from { stroke-dashoffset: 100; }
+}
+.draw {
+  stroke-dasharray: 100;
+  animation: draw 600ms cubic-bezier(0.22, 0.61, 0.36, 1) var(--delay, 0ms) both;
+}
+/* A small card moving from left to right, like a file being saved somewhere. */
+@keyframes slide-across {
+  from { opacity: 0; transform: translate(-96px, 36px) scale(0.75); }
+}
+.slide-across {
+  animation: slide-across 1100ms cubic-bezier(0.22, 0.61, 0.36, 1) var(--delay, 0ms) both;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .stamp,
   .screen-in,
+  .draw,
+  .slide-across,
   .rise,
   .grow-x,
   .slow-spin,

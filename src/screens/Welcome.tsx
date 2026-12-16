@@ -1,10 +1,8 @@
-import { useRef, useState, type CSSProperties } from 'react'
+import { useRef, useState } from 'react'
 import { PrimaryButton, Screen, TextButton } from '../components/ui'
 import { Ring, Wordmark } from '../components/Wordmark'
+import { after } from '../lib/motion'
 import { importBackup, type TallyData } from '../lib/storage'
-
-/** Stagger an entrance: each piece rises a moment after the one before. */
-const after = (ms: number) => ({ '--delay': `${ms}ms` }) as CSSProperties
 
 /** The split bar as a divider, filling in needs, then savings, then wants. */
 function SplitDivider() {
