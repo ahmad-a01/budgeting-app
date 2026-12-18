@@ -1,8 +1,9 @@
-import { useCallback, useRef, useState, type ReactNode } from 'react'
+import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
 import { SplitBar } from '../components/SplitBar'
 import { Toast } from '../components/Toast'
 import { Tabs, type Tab } from '../components/Tabs'
 import { Card, Eyebrow, Screen, TextButton } from '../components/ui'
+import { appearanceSentence, onPhoneThemeChange, phoneIsDark, type Appearance } from '../lib/appearance'
 import { backupAge, downloadCopy, reminderSentence } from '../lib/backup'
 import { formatCents } from '../lib/money'
 import { isPlanned, monthName } from '../lib/month'
@@ -19,10 +20,24 @@ interface Props {
   onEditBills: () => void
   onBackedUp: () => void
   onReminderChange: (reminder: BackupReminder) => void
+  onAppearanceChange: (appearance: Appearance) => void
   onRestore: (data: TallyData) => void
   onStartOver: () => void
   onTab: (tab: Tab) => void
 }
+
+const icon = (d: string) => (
+  <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+    <path d={d} />
+  </svg>
+)
+
+/** Light and Dark share a row; Match phone gets the full width below, so its longer name fits. */
+const APPEARANCE_CHOICES: [Appearance, string, string][] = [
+  ['light', 'Light', 'M12 8a4 4 0 1 0 0 8a4 4 0 1 0 0-8M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4'],
+  ['dark', 'Dark', 'M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z'],
+  ['system', 'Match phone', 'M12 3a9 9 0 1 0 0 18a9 9 0 1 0 0-18M12 3v18M12 3a9 9 0 0 1 0 18z'],
+]
 
 const REMINDER_CHOICES: [BackupReminder, string][] = [
   ['daily', 'Daily'],
@@ -47,13 +62,17 @@ function Row({ title, detail, onClick, children }: { title: string; detail: stri
   )
 }
 
-export function Settings({ data, today, currentKey, onEditMonth, onEditSplit, onEditBills, onBackedUp, onReminderChange, onRestore, onStartOver, onTab }: Props) {
+export function Settings({ data, today, currentKey, onEditMonth, onEditSplit, onEditBills, onBackedUp, onReminderChange, onAppearanceChange, onRestore, onStartOver, onTab }: Props) {
   const fileInput = useRef<HTMLInputElement>(null)
   const [message, setMessage] = useState<string | null>(null)
   const [confirmingReset, setConfirmingReset] = useState(false)
   const [toast, setToast] = useState<{ message: string | null; id: number }>({ message: null, id: 0 })
   const hideToast = useCallback(() => setToast((t) => ({ ...t, message: null })), [])
   const { split, leftoverRule } = data.settings
+  const appearance = data.settings.appearance ?? 'system'
+  // Re-read when the phone switches, so "It's dark right now" stays true.
+  const [phoneDark, setPhoneDark] = useState(phoneIsDark)
+  useEffect(() => onPhoneThemeChange(() => setPhoneDark(phoneIsDark())), [])
   const billsTotal = data.recurring.reduce((sum, r) => sum + r.amount, 0)
   const month = monthName(currentKey)
   const current = data.months[currentKey]
@@ -103,6 +122,30 @@ export function Settings({ data, today, currentKey, onEditMonth, onEditSplit, on
           detail={`${data.recurring.length} ${data.recurring.length === 1 ? 'bill' : 'bills'} · ${formatCents(billsTotal)} a month`}
           onClick={onEditBills}
         />
+      </Card>
+
+      <Card className="flex flex-col gap-3 p-[18px]">
+        <fieldset className="flex flex-col gap-2">
+          <legend className="float-left mb-2 w-full font-semibold">Appearance</legend>
+          <div className="grid grid-cols-2 gap-2">
+            {APPEARANCE_CHOICES.map(([value, label, d]) => {
+              const on = appearance === value
+              return (
+                <button
+                  key={value}
+                  type="button"
+                  aria-pressed={on}
+                  onClick={() => onAppearanceChange(value)}
+                  className={`flex h-11 items-center justify-center gap-2 rounded-xl border px-3 text-[15px] font-semibold whitespace-nowrap ${value === 'system' ? 'col-span-2' : ''} ${on ? 'border-ink bg-ink text-card' : 'border-line bg-card text-ink'}`}
+                >
+                  {icon(d)}
+                  {label}
+                </button>
+              )
+            })}
+          </div>
+          <p className="text-sm text-ink-soft">{appearanceSentence(appearance, phoneDark)}</p>
+        </fieldset>
       </Card>
 
       <Card className="flex flex-col gap-3 p-[18px]">

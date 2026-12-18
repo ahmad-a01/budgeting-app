@@ -1,3 +1,4 @@
+import type { Appearance } from './appearance'
 import { DEFAULT_SPLIT, wantIds, type LeftoverRule, type MonthEntry, type RecurringItem, type Split } from './budget'
 
 /**
@@ -22,6 +23,8 @@ export interface TallyData {
     setupDone: boolean
     /** How often to be reminded to save a copy. Monthly unless changed. */
     backupReminder: BackupReminder
+    /** Light, dark, or follow the phone. Missing in data from before checkpoint 37, which means follow the phone. */
+    appearance?: Appearance
   }
   recurring: RecurringItem[]
   /** Keyed by month, "2026-11". */

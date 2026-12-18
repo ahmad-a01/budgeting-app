@@ -196,7 +196,7 @@ export function Intro({ onBegin, onBack }: { onBegin: () => void; onBack: () => 
               onClick={() => go(i)}
               className="flex h-11 w-7 items-center justify-center"
             >
-              <span className={`block h-2 rounded-full transition-all duration-300 ${i === index ? 'w-[22px] bg-ink' : 'w-2 bg-[#B9AD9F]'}`} />
+              <span className={`block h-2 rounded-full transition-all duration-300 ${i === index ? 'w-[22px] bg-ink' : 'w-2 bg-dot'}`} />
             </button>
           ))}
         </div>

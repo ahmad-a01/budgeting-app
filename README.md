@@ -14,6 +14,7 @@ Live: https://ahmad-a01.github.io/budgeting-app/
 
 - **No account, no server.** Everything lives in your browser on your device. You can save a copy (a backup file) and restore it if you clear your browser or switch phones. Sortwell reminds you to save a copy monthly by default; you can change that to daily, weekly, quarterly or off.
 - **Installable** as a home-screen app (PWA) that works offline.
+- **Light or dark.** Follows your phone by default; Settings > Appearance picks Light or Dark for good.
 - **USD**, one income per month (for now).
 
 ## How the buckets work
@@ -47,7 +48,7 @@ Sortwell was designed and directed by **Ahmad**, a designer, and built in collab
 | 26–32 | **Sortwell** | A new name and ring-"o" logo whose arcs match the split, a calmer welcome, a three-slide how it works, a daily pace, save-a-copy reminders, a one-screen close with confetti and an optional one-line reflection, and a rough check-in when you didn't log. |
 | 33–35 | **Polish from feedback** | A recommended bucket for anything you type, more reminder choices with a confirmation, a new welcome line, and a logo "o" that sits right. |
 
-This is version 1: a solid, usable MVP that will keep changing as more feedback comes in. Ideas for later include dark mode, more than one income and a custom domain.
+This is version 1: a solid, usable MVP that will keep changing as more feedback comes in. Ideas for later include more than one income and a custom domain.
 
 ## Develop
 
@@ -91,8 +92,9 @@ Pushing to `main` builds, tests and deploys to GitHub Pages (`.github/workflows/
 ## Design
 
 - Sortwell logo, motion and flow mockups: https://claude.ai/artifact/U3wJsFhhKYUqkcVs9FcYsq
+- Home screen install and dark mode mockups: https://claude.ai/artifact/Eg2u8BH3R6jgTtxt8tBDLZ
 - Live buckets mockups: https://claude.ai/artifact/ERd9gUPkmPbXfW9rTibh2h
 - Original moodboard, user journey and wireframes (Tally): https://claude.ai/artifact/AyzVzEG5vaMZzY7pDnTWMR
 - Original product plan (Tally): https://claude.ai/artifact/Vb7ro15EizZJfoT2RZzbue
 
-Look and feel: warm paper and ink with clay (Needs), moss (Savings) and marigold (Wants); Fraunces for headlines and DM Sans for text; the split bar is the signature element.
+Look and feel: warm paper and ink with clay (Needs), moss (Savings) and marigold (Wants); Fraunces for headlines and DM Sans for text; the split bar is the signature element. At night: espresso paper, cream ink and slightly brighter bucket colours. Colours are named tokens in `src/index.css`, light and dark; components use the names, never raw hex values.

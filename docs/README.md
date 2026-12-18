@@ -49,6 +49,7 @@ These docs explain what was built at each checkpoint, why it was built that way,
 | 33 | A recommended bucket for anything you type | [33-recommended-bucket.md](build-log/33-recommended-bucket.md) | Merged |
 | 34 | More reminder choices, with a confirmation | [34-reminder-choices.md](build-log/34-reminder-choices.md) | Merged |
 | 35 | A new welcome line, and an "o" that sits right | [35-welcome-line-and-o.md](build-log/35-welcome-line-and-o.md) | Merged |
+| 37 | Dark mode | [37-dark-mode.md](build-log/37-dark-mode.md) | In review |
 
 ## A map of the code
 
