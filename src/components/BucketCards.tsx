@@ -91,7 +91,7 @@ export function BucketCards({ entry, onOpen, today }: Props) {
         const label = `${info.name}: ${d.big} ${d.word}. ${d.line}.`
         return (
           <li key={info.key}>
-            <Card className={d.over ? 'border-[#D9A39E]!' : ''}>
+            <Card className={d.over ? 'border-over-line!' : ''}>
               {onOpen ? (
                 <button type="button" aria-label={label} onClick={() => onOpen(info.key)} className="flex w-full flex-col gap-2.5 px-[18px] py-4 text-left">
                   {body}

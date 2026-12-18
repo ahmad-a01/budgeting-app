@@ -5,6 +5,7 @@ import { CoverSheet } from './components/CoverSheet'
 import { addCover, addSpend, billForSpend, dayKey, recommendBucket, leftFor, payBill, quickLabels, removeSpend, setBill, updateSpend } from './lib/spends'
 import { BucketDetail } from './screens/BucketDetail'
 import { CloseFromLogs } from './screens/CloseFromLogs'
+import { applyAppearance, onPhoneThemeChange } from './lib/appearance'
 import { backupAge, downloadCopy, needsBackupReminder } from './lib/backup'
 import { newId } from './lib/id'
 import { closedMonths } from './lib/history'
@@ -114,6 +115,13 @@ export default function App() {
   useEffect(() => {
     window.scrollTo(0, 0)
   }, [screen])
+
+  // Light, dark, or follow the phone, including when the phone switches at sunset.
+  const appearance = data.settings.appearance
+  useEffect(() => {
+    applyAppearance(appearance)
+    return onPhoneThemeChange(() => applyAppearance(appearance))
+  }, [appearance])
 
   const { key: checkInKey, due: checkInDue } = monthToClose(data, today)
   const draft = data.months[checkInKey]
@@ -422,6 +430,7 @@ export default function App() {
           }}
           onBackedUp={() => update((d) => ({ ...d, lastBackupAt: new Date().toISOString(), backupLaterAt: null }))}
           onReminderChange={(backupReminder) => update((d) => ({ ...d, settings: { ...d.settings, backupReminder } }))}
+          onAppearanceChange={(appearance) => update((d) => ({ ...d, settings: { ...d.settings, appearance } }))}
           onRestore={(restored) => {
             replace(restored)
             setScreen(restored.settings.setupDone ? 'settings' : 'welcome')
