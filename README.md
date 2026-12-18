@@ -13,7 +13,7 @@ Sortwell is a private, phone-first budgeting tool built around one simple monthl
 Live: https://ahmad-a01.github.io/budgeting-app/
 
 - **No account, no server.** Everything lives in your browser on your device. You can save a copy (a backup file) and restore it if you clear your browser or switch phones. Sortwell reminds you to save a copy monthly by default; you can change that to daily, weekly, quarterly or off.
-- **Installable** as a home-screen app (PWA) that works offline.
+- **Installable** as a home-screen app (PWA) that works offline. The welcome screen and Settings show how, with steps for iPhone and a one-tap Install button on Android.
 - **Light or dark.** Follows your phone by default; Settings > Appearance picks Light or Dark for good.
 - **USD**, one income per month (for now).
 
@@ -33,7 +33,7 @@ Sortwell was designed and directed by **Ahmad**, a designer, and built in collab
 
 - **Design first, code second.** Every feature started as research and a mockup (moodboard, user journey, phone wireframes, logo and motion studies). Nothing was built until Ahmad approved the direction.
 - **Simple and human over clever.** Each screen asks one question or shows one main thing, in plain warm words. When in doubt, features were cut rather than added: a six-slide intro became three, and ideas like "protected joys" were dropped to keep the mental load low.
-- **Small checkpoints.** The app was built in 35 small pull requests, each one mergeable on its own and leaving the live site working.
+- **Small checkpoints.** The app was built in small pull requests (38 so far), each one mergeable on its own and leaving the live site working.
 - **Learning as it went.** Every checkpoint has a plain-language guide in [`docs/`](docs/README.md) explaining what changed and why, written for a designer learning to read code.
 - **Real people, real feedback.** Ahmad used it with real monthly budgets, shared it with friends and family, and reshaped it from what they said.
 
@@ -47,6 +47,7 @@ Sortwell was designed and directed by **Ahmad**, a designer, and built in collab
 | 21–25 | **Bills and subscriptions, from feedback** | Bills set aside from the start, log a bill in one tap, Home/History/Settings tabs with plan changes moved into Settings, and **subscriptions moved to Wants** (need-type ones like medical go in Needs as bills). |
 | 26–32 | **Sortwell** | A new name and ring-"o" logo whose arcs match the split, a calmer welcome, a three-slide how it works, a daily pace, save-a-copy reminders, a one-screen close with confetti and an optional one-line reflection, and a rough check-in when you didn't log. |
 | 33–35 | **Polish from feedback** | A recommended bucket for anything you type, more reminder choices with a confirmation, a new welcome line, and a logo "o" that sits right. |
+| 37–38 | **Night and home screen** | Dark mode (Light, Dark or Match phone in Settings) and help adding Sortwell to the home screen, offered on the welcome screen before any data is typed because iPhone keeps the home screen app's storage separate from Safari. |
 
 This is version 1: a solid, usable MVP that will keep changing as more feedback comes in. Ideas for later include more than one income and a custom domain.
 

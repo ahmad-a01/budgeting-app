@@ -3,6 +3,8 @@ import { PrimaryButton, Screen, TextButton } from '../components/ui'
 import { Ring, Wordmark } from '../components/Wordmark'
 import { after } from '../lib/motion'
 import { importBackup, type TallyData } from '../lib/storage'
+import { InstallSheet } from '../components/InstallSheet'
+import { shouldOffer, useInstall } from '../lib/install'
 
 /** The split bar as a divider, filling in needs, then savings, then wants. */
 function SplitDivider() {
@@ -25,6 +27,9 @@ function SplitDivider() {
 export function Welcome({ onStart, onRestore }: { onStart: () => void; onRestore: (data: TallyData) => void }) {
   const fileInput = useRef<HTMLInputElement>(null)
   const [error, setError] = useState<string | null>(null)
+  const [installing, setInstalling] = useState(false)
+  const { platform, installed, canPrompt } = useInstall()
+  const offerInstall = shouldOffer(platform, installed, canPrompt)
 
   async function restore(file: File) {
     try {
@@ -88,6 +93,22 @@ export function Welcome({ onStart, onRestore }: { onStart: () => void; onRestore
             e.target.value = ''
           }}
         />
+        {offerInstall && (
+          <button
+            type="button"
+            onClick={() => setInstalling(true)}
+            className="rise mt-2 flex min-h-11 w-full items-center justify-center gap-2 border-t border-line pt-3 text-[13px]"
+            style={after(1500)}
+          >
+            <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round">
+              <path d="M8 3h8a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2zM11 18h2" />
+            </svg>
+            <span>
+              <span className="text-ink-soft">Keep it one tap away.</span> <b className="text-link">Add to home screen</b>
+            </span>
+          </button>
+        )}
+        {installing && <InstallSheet hasData={false} onClose={() => setInstalling(false)} />}
         {error && (
           <p role="alert" className="text-center text-sm text-ink">
             {error}

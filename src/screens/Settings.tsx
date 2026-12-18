@@ -3,6 +3,8 @@ import { SplitBar } from '../components/SplitBar'
 import { Toast } from '../components/Toast'
 import { Tabs, type Tab } from '../components/Tabs'
 import { Card, Eyebrow, Screen, TextButton } from '../components/ui'
+import { InstallSheet } from '../components/InstallSheet'
+import { shouldOffer, useInstall } from '../lib/install'
 import { appearanceSentence, onPhoneThemeChange, phoneIsDark, type Appearance } from '../lib/appearance'
 import { backupAge, downloadCopy, reminderSentence } from '../lib/backup'
 import { formatCents } from '../lib/money'
@@ -70,6 +72,8 @@ export function Settings({ data, today, currentKey, onEditMonth, onEditSplit, on
   const hideToast = useCallback(() => setToast((t) => ({ ...t, message: null })), [])
   const { split, leftoverRule } = data.settings
   const appearance = data.settings.appearance ?? 'system'
+  const [installing, setInstalling] = useState(false)
+  const install = useInstall()
   // Re-read when the phone switches, so "It's dark right now" stays true.
   const [phoneDark, setPhoneDark] = useState(phoneIsDark)
   useEffect(() => onPhoneThemeChange(() => setPhoneDark(phoneIsDark())), [])
@@ -123,6 +127,13 @@ export function Settings({ data, today, currentKey, onEditMonth, onEditSplit, on
           onClick={onEditBills}
         />
       </Card>
+
+      {shouldOffer(install.platform, install.installed, install.canPrompt) && (
+        <Card className="flex flex-col px-[18px]">
+          <Row title="Add to home screen" detail="Open Sortwell like an app, full screen, one tap away" onClick={() => setInstalling(true)} />
+        </Card>
+      )}
+      {installing && <InstallSheet hasData={data.settings.setupDone} onClose={() => setInstalling(false)} />}
 
       <Card className="flex flex-col gap-3 p-[18px]">
         <fieldset className="flex flex-col gap-2">
