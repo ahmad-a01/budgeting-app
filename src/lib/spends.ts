@@ -108,6 +108,20 @@ export function addCover(entry: MonthEntry, from: Bucket, to: Bucket, amount: Ce
 }
 
 /**
+ * Covers in and out of a bucket, added up to one total per other bucket:
+ * three covers from Savings read as one "$61 covered from Savings".
+ */
+export function coverTotals(entry: Pick<MonthEntry, 'covers'>, bucket: Bucket): { bucket: Bucket; direction: 'in' | 'out'; amount: Cents }[] {
+  const total = (from: Bucket, to: Bucket) => entry.covers.filter((c) => c.from === from && c.to === to).reduce((sum, c) => sum + c.amount, 0)
+  return BUCKETS.filter((b) => b !== bucket)
+    .flatMap((b) => [
+      { bucket: b, direction: 'in' as const, amount: total(b, bucket) },
+      { bucket: b, direction: 'out' as const, amount: total(bucket, b) },
+    ])
+    .filter((t) => t.amount > 0)
+}
+
+/**
  * Buckets that could cover `bucket` going over: the other two. The other
  * spending bucket comes first and Savings last, because taking from savings
  * undoes a goal. Each says whether it has enough spare to cover it all.
