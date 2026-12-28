@@ -33,7 +33,7 @@ Sortwell was designed and directed by **Ahmad**, a designer, and built in collab
 
 - **Design first, code second.** Every feature started as research and a mockup (moodboard, user journey, phone wireframes, logo and motion studies). Nothing was built until Ahmad approved the direction.
 - **Simple and human over clever.** Each screen asks one question or shows one main thing, in plain warm words. When in doubt, features were cut rather than added: a six-slide intro became three, and ideas like "protected joys" were dropped to keep the mental load low.
-- **Small checkpoints.** The app was built in small pull requests (38 so far), each one mergeable on its own and leaving the live site working.
+- **Small checkpoints.** The app was built in small pull requests (39 so far), each one mergeable on its own and leaving the live site working.
 - **Learning as it went.** Every checkpoint has a plain-language guide in [`docs/`](docs/README.md) explaining what changed and why, written for a designer learning to read code.
 - **Real people, real feedback.** Ahmad used it with real monthly budgets, shared it with friends and family, and reshaped it from what they said.
 

@@ -7,7 +7,7 @@ import { billBucket, type Bucket, type MonthEntry, type RecurringItem, type Spen
 import { BUCKET_INFO } from '../lib/buckets'
 import { formatCents } from '../lib/money'
 import { monthName } from '../lib/month'
-import { dayLabel, isEstimate, isPaid, leftFor, spendsIn } from '../lib/spends'
+import { coverTotals, dayLabel, isEstimate, isPaid, leftFor, spendsIn } from '../lib/spends'
 
 const nameOf = (b: Bucket) => BUCKET_INFO.find((i) => i.key === b)!.name
 
@@ -58,10 +58,8 @@ export function BucketDetail({ entry, bucket, recurring, onLog, onBack, onSaveSp
   const over = b.left < 0 && !savings
   const pct = (c: number) => (b.target > 0 ? Math.min((c / b.target) * 100, 100) : 0)
   const month = monthName(entry.month)
-  // Covers in and out of this bucket, in words: "$20 covered from Needs", "$20 moved to Wants".
-  const coverNotes = entry.covers.flatMap((c) =>
-    c.to === bucket ? [`${formatCents(c.amount)} covered from ${nameOf(c.from)}`] : c.from === bucket ? [`${formatCents(c.amount)} moved to ${nameOf(c.to)}`] : [],
-  )
+  // One total per other bucket, in words: "$61 covered from Savings", "$20 moved to Wants".
+  const coverNotes = coverTotals(entry, bucket).map((t) => `${formatCents(t.amount)} ${t.direction === 'in' ? 'covered from' : 'moved to'} ${nameOf(t.bucket)}`)
 
   return (
     <Screen>
@@ -102,8 +100,8 @@ export function BucketDetail({ entry, bucket, recurring, onLog, onBack, onSaveSp
             {savings ? 'Put away' : 'Spent'} {formatCents(b.spent)}
           </span>
           <span>Target {formatCents(b.target)}</span>
-          {coverNotes.map((n, i) => (
-            <span key={i}>{n}</span>
+          {coverNotes.map((n) => (
+            <span key={n}>{n}</span>
           ))}
         </div>
         {over && (

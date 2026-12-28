@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import type { MonthEntry } from './budget'
 import { checkMonth } from './plan'
-import { addCover, addSpend, billForSpend, bucketForLabel, coverOptions, recommendBucket, isPaid, leftFor, payBill, quickLabels, removeSpend, reservedBills, setBill, updateSpend } from './spends'
+import { addCover, addSpend, billForSpend, bucketForLabel, coverOptions, coverTotals, recommendBucket, isPaid, leftFor, payBill, quickLabels, removeSpend, reservedBills, setBill, updateSpend } from './spends'
 import { CURRENT_VERSION, emptyData, migrate } from './storage'
 
 /** Ahmad's example: $5,000 at 50/30/20, rent $1,500, internet $50, electricity estimated at $90. */
@@ -71,6 +71,19 @@ describe("what's left in each bucket", () => {
     expect(left.wants.left).toBe(0)
     expect(left.needs.left).toBe(84_000)
     expect(left.needs.target + left.future.target + left.wants.target).toBe(500_000)
+  })
+
+  it('adds repeated covers up to one total per bucket', () => {
+    let m = addCover(december(), 'future', 'wants', 3_400)
+    m = addCover(m, 'needs', 'wants', 2_000)
+    m = addCover(m, 'future', 'wants', 1_400)
+    m = addCover(m, 'future', 'wants', 1_300)
+    expect(coverTotals(m, 'wants')).toEqual([
+      { bucket: 'needs', direction: 'in', amount: 2_000 },
+      { bucket: 'future', direction: 'in', amount: 6_100 },
+    ])
+    expect(coverTotals(m, 'future')).toEqual([{ bucket: 'wants', direction: 'out', amount: 6_100 }])
+    expect(coverTotals(december(), 'wants')).toEqual([])
   })
 })
 

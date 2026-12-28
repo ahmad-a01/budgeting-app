@@ -51,6 +51,7 @@ These docs explain what was built at each checkpoint, why it was built that way,
 | 35 | A new welcome line, and an "o" that sits right | [35-welcome-line-and-o.md](build-log/35-welcome-line-and-o.md) | Merged |
 | 37 | Dark mode | [37-dark-mode.md](build-log/37-dark-mode.md) | Merged |
 | 38 | Add to home screen | [38-add-to-home-screen.md](build-log/38-add-to-home-screen.md) | Merged |
+| 39 | One total per cover | [39-cover-totals.md](build-log/39-cover-totals.md) | In review |
 
 ## A map of the code
 
